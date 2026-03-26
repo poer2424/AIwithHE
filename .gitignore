@@ -1,0 +1,159 @@
+# ─── OS ─────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# ─── IDE / Editor ───────────────────────────────────────────────
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+*.sublime-*
+*.code-workspace
+*.swp
+*.swo
+*~
+
+# ─── Secrets & local env ────────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+!*.key.ts
+!public.key
+secrets/
+credentials.json
+
+# ─── Python ─────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+# setuptools 빌드 산출물(루트만). 프로젝트 내 `lib` 폴더명과 충돌 시 아래 줄 제거
+/lib/
+/lib64/
+/parts/
+sdist/
+/var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+pip-log.txt
+pip-delete-this-directory.txt
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.pytype/
+cython_debug/
+.venv/
+venv/
+ENV/
+env/
+
+# ─── Conda / direnv (로컬 환경) ─────────────────────────────────
+.conda/
+.direnv/
+
+# ─── Jupyter ────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+
+# ─── Node / frontend ────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.pnpm-store/
+.npm/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+dist/
+dist-ssr/
+*.local
+.cache/
+.parcel-cache/
+.next/
+out/
+.nuxt/
+.svelte-kit/
+.vite/
+.turbo/
+coverage/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+
+# ─── ML / 동형암호 실험 산출물 ───────────────────────────────────
+*.pth
+*.pt
+*.ckpt
+*.h5
+*.hdf5
+*.onnx
+*.pb
+*.tflite
+*.mlmodel
+*.joblib
+*.pkl
+*.pickle
+wandb/
+mlruns/
+.neptune/
+lightning_logs/
+tensorboard/
+runs/
+checkpoints/
+*.npz
+*.npy
+!**/fixtures/**/*.npy
+
+# ─── 데이터 — 대용량·원본은 data/raw, data/processed + data/.gitignore 사용
+# (작은 샘플 CSV 등은 필요 시 커밋 가능. 전부 제외하려면 아래 주석 해제)
+# *.csv
+# *.parquet
+
+# ─── Docker / 로컬 볼륨 ─────────────────────────────────────────
+.docker/
+
+# ─── 로그 & 임시 ────────────────────────────────────────────────
+logs/
+*.log
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.backup
+
+# ─── OS / 기타 ───────────────────────────────────────────────────
+*.orig
