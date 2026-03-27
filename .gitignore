@@ -43,7 +43,6 @@ dist/
 downloads/
 eggs/
 .eggs/
-# setuptools 빌드 산출물(루트만). 프로젝트 내 `lib` 폴더명과 충돌 시 아래 줄 제거
 /lib/
 /lib64/
 /parts/
@@ -136,11 +135,6 @@ checkpoints/
 *.npz
 *.npy
 !**/fixtures/**/*.npy
-
-# ─── 데이터 — 대용량·원본은 data/raw, data/processed + data/.gitignore 사용
-# (작은 샘플 CSV 등은 필요 시 커밋 가능. 전부 제외하려면 아래 주석 해제)
-# *.csv
-# *.parquet
 
 # ─── Docker / 로컬 볼륨 ─────────────────────────────────────────
 .docker/

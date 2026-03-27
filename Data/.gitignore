@@ -1,5 +1,6 @@
 # 대용량·민감 데이터는 Git에 포함하지 않습니다. 로컬 경로만 사용하세요.
-raw/*
-!raw/.gitkeep
-processed/*
-!processed/.gitkeep
+# 폴더명은 대소문자 구분 (Linux)
+Raw/*
+!Raw/.gitkeep
+Processed/*
+!Processed/.gitkeep

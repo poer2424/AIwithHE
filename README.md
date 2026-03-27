@@ -1,6 +1,5 @@
 # Software-Capstone2
 
-**에리카 소프트웨어융합 캡스톤2** · 4인팀  
 **주제:** 동형암호를 이용한 사생활 보호 인바디 분석 웹 서비스
 
 **개발 순서:** 기획 및 설계 → 코어 개발 → 시스템 통합 → 최적화 및 테스트
@@ -17,37 +16,39 @@
 
 ```
 Software-Capstone2/
-├── docs/                    # 문서
-│   ├── requirements/        # 요구사항·상세 명세
-│   ├── architecture/        # 아키텍처·설계
-│   └── weekly-plans/        # 주차별 계획·회고
-├── backend/                 # 백엔드 (REST API, HE 추론 서버 연동)
-│   ├── src/
-│   │   ├── api/             # 라우트·컨트롤러
-│   │   ├── he/              # 동형암호 추론 모듈 통합
-│   │   └── config/          # 설정
-│   └── tests/
-├── frontend/                # 프론트엔드 (브라우저 키·암복호화, UI)
-│   ├── src/
-│   │   ├── crypto/          # 키 생성·암·복호화
+├── Docs/                    # 문서
+│   ├── Requirements/
+│   ├── Architecture/
+│   └── Weekly-Plans/
+├── Backend/                 # 백엔드 (REST API, HE 추론 서버 연동)
+│   ├── Src/
+│   │   ├── api/
+│   │   ├── he/
+│   │   └── config/
+│   └── Tests/
+├── Frontend/                # 프론트엔드 (브라우저 키·암복호화, UI)
+│   ├── Src/
+│   │   ├── crypto/
 │   │   ├── components/
-│   │   ├── services/        # API 연동
+│   │   ├── services/
 │   │   └── assets/
-│   ├── public/
-│   └── tests/
-├── ai-he/                   # AI 모델링·동형암호 연산
-│   ├── datasets/            # 데이터 수집·전처리 스크립트
-│   ├── training/            # 신경망 설계·학습·가중치 추출
-│   ├── he-inference/        # 다항식 근사·HE 라이브러리 추론 모듈
-│   └── notebooks/           # 실험·성능 테스트 노트북
-├── data/                    # 로컬 데이터 (raw/processed, Git 제외)
-├── scripts/                 # 개발·배포 보조 스크립트
-├── infra/                   # Docker·배포·CI 등
-│   └── docker/
-└── tests/                   # 저장소 단위 통합·E2E
+│   ├── Public/
+│   └── Tests/
+├── AI-HE/                   # AI 모델링·동형암호 연산
+│   ├── Datasets/            # 데이터 수집·전처리 스크립트
+│   ├── Training/            # 신경망 설계·학습·가중치 추출
+│   ├── HE-Inference/        # 다항식 근사·HE 라이브러리 추론 모듈
+│   └── Notebooks/           # 실험·성능 테스트 노트북
+├── Data/                    # 로컬 데이터 (Raw/Processed, Git 제외)
+├── Scripts/
+├── Infra/
+│   └── Docker/
+└── Tests/
     ├── integration/
     └── e2e/
+
 ```
+> 깃헙에 올리기 애매한 대용량 파일들은 Data/ 폴더에 넣어주세요
 
 ## 주차별 개발 계획 (요약)
 
