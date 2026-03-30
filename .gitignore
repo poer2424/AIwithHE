@@ -7,6 +7,7 @@
 ehthumbs.db
 Thumbs.db
 Desktop.ini
+*.iml
 
 # ─── IDE / Editor ───────────────────────────────────────────────
 .idea/
@@ -151,3 +152,16 @@ temp/
 
 # ─── OS / 기타 ───────────────────────────────────────────────────
 *.orig
+
+# ─── Backend(Spring boot, Java, Maven) ──────────────────────────
+/Backend/target/
+/Backend/pom.xml.tag
+/Backend/pom.xml.releaseBackup
+/Backend/pom.xml.versionsBackup
+/Backend/pom.xml.next
+/Backend/release.properties
+/Backend/dependency-reduced-pom.xmlmc
+/Backend/buildNumber.properties
+/Backend/.mvn/timing.properties
+# Maven Wrapper 파일은 빌드를 위해 포함해야 함
+!/Backend/.mvn/wrapper/maven-wrapper.jar
