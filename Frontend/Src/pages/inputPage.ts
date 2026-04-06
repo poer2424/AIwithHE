@@ -1,6 +1,7 @@
 import { state } from '../store/state';
 import { goTo } from '../router/index';
 import type { InbodyInput } from '../types/inbody';
+import { validateInbodyInput } from '../utils/validation';
 
 export function renderInputPage(): void {
   const app = document.getElementById('app')!;
@@ -66,9 +67,9 @@ export function renderInputPage(): void {
       totalBodyWater:     parseFloat(data.totalBodyWater as string),
     };
 
-    const validationError = validateInput(input);
-    if (validationError) {
-      errorEl.textContent = validationError;
+    const { valid, error } = validateInbodyInput(input);
+    if (!valid) {
+      errorEl.textContent = error;
       errorEl.style.display = 'block';
       return;
     }
@@ -77,24 +78,4 @@ export function renderInputPage(): void {
     state.input = input;
     goTo('#/loading');
   });
-}
-
-function validateInput(input: InbodyInput): string | null {
-  if (input.height < 100 || input.height > 250)
-    return '키는 100~250cm 사이여야 합니다.';
-  if (input.weight < 20 || input.weight > 300)
-    return '체중은 20~300kg 사이여야 합니다.';
-  if (input.skeletalMuscleMass < 5 || input.skeletalMuscleMass > 80)
-    return '골격근량은 5~80kg 사이여야 합니다.';
-  if (input.bodyFatMass < 1 || input.bodyFatMass > 150)
-    return '체지방량은 1~150kg 사이여야 합니다.';
-  if (input.bodyFatPercentage < 2 || input.bodyFatPercentage > 60)
-    return '체지방률은 2~60% 사이여야 합니다.';
-  if (input.bmi < 10 || input.bmi > 60)
-    return 'BMI는 10~60 사이여야 합니다.';
-  if (input.basalMetabolicRate < 500 || input.basalMetabolicRate > 5000)
-    return '기초대사량은 500~5000kcal 사이여야 합니다.';
-  if (input.totalBodyWater < 10 || input.totalBodyWater > 80)
-    return '체수분량은 10~80L 사이여야 합니다.';
-  return null;
 }
