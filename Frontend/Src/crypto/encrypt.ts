@@ -1,45 +1,69 @@
 /**
  * crypto/encrypt.ts
  *
- * 인바디 평문 데이터 → CKKS 암호문 변환 모듈
+ * 인바디 평문 데이터 → CKKS 암호문 변환 모듈 (node-seal v7)
  *
- * 처리 순서:
- *   1. 입력값 Min-Max 정규화 → [0, 1] 범위
- *   2. FIELD_ORDER 순서로 벡터 구성
- *   3. CKKS 인코더로 plaintext 변환
- *   4. PublicKey로 암호화
- *   5. Base64 직렬화하여 반환
- *
- * TODO (4주차): SEAL.js WASM 로드 후 실제 구현
+ * 처리 순서 (System-Design.md § 3):
+ *   1. Min-Max 정규화 → [0, 1] 범위
+ *   2. FIELD_ORDER 순서로 Float64Array 벡터 구성
+ *   3. 미사용 슬롯을 0으로 패딩 (총 polyModulusDegree/2 슬롯)
+ *   4. CKKSEncoder로 Plaintext 변환
+ *   5. PublicKey로 암호화
+ *   6. zstd 압축 후 Base64 직렬화
  */
 
 import { FIELD_ORDER, NORMALIZATION } from '../types/inbody';
 import type { InbodyInput } from '../types/inbody';
 import type { HEKeySet } from './keygen';
+import { HE_PARAMS } from './heParams';
 
 export interface EncryptResult {
-  ciphertext: string;  // Base64 직렬화된 CKKS 암호문
+  ciphertext: string;  // zstd 압축 Base64 직렬화된 CKKS 암호문
 }
 
 /**
- * 입력값을 Min-Max 정규화하여 [0,1] 범위의 벡터로 변환
- * (암호화 전 전처리 — AI팀 학습 시 동일한 min/max 사용 필수)
+ * 입력값을 Min-Max 정규화하여 [0, 1] 범위의 Float64Array로 변환한다.
+ * AI 팀 학습 시 동일한 min/max 사용 필수 (System-Design.md § 3).
  */
-export function normalizeInput(input: InbodyInput): number[] {
-  return FIELD_ORDER.map((field) => {
+export function normalizeInput(input: InbodyInput): Float64Array {
+  const vec = FIELD_ORDER.map((field) => {
     const { min, max } = NORMALIZATION[field];
     return (input[field] - min) / (max - min);
   });
+
+  // CKKS 슬롯 수 = polyModulusDegree / 2 = 4096
+  // 사용 슬롯(0~7) 이후는 0으로 패딩 (System-Design.md § 3 CKKS 슬롯 배치)
+  const slotCount = HE_PARAMS.polyModulusDegree / 2;
+  const padded = new Float64Array(slotCount);
+  vec.forEach((v, i) => { padded[i] = v; });
+  return padded;
 }
 
 /**
- * 정규화된 벡터를 CKKS로 암호화하여 Base64 반환
- *
- * TODO (4주차): 실제 구현
+ * 정규화된 인바디 벡터를 CKKS로 암호화하여 Base64 암호문을 반환한다.
  */
-export async function encryptInput(
-  _input: InbodyInput,
-  _keySet: HEKeySet,
-): Promise<EncryptResult> {
-  throw new Error('encryptInput: 미구현 (4주차 예정)');
+export function encryptInput(
+  input: InbodyInput,
+  keySet: HEKeySet,
+): EncryptResult {
+  const { seal, context } = keySet;
+
+  const normalizedVec = normalizeInput(input);
+
+  // Plaintext → Ciphertext 변환
+  const encoder  = new seal.CKKSEncoder(context);
+  const plainText = new seal.Plaintext();
+  encoder.encode(normalizedVec, HE_PARAMS.scale, plainText);
+
+  const encryptor  = new seal.Encryptor(context, keySet.publicKey);
+  const cipherText = new seal.Ciphertext();
+  encryptor.encrypt(plainText, cipherText);
+
+  const ciphertext = cipherText.saveToBase64(seal.ComprModeType.zstd);
+
+  // WASM 메모리 해제
+  plainText.delete();
+  cipherText.delete();
+
+  return { ciphertext };
 }
