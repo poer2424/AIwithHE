@@ -1,0 +1,38 @@
+{
+  "height": {
+    "min": 143.7,
+    "max": 204.4
+  },
+  "weight": {
+    "min": 33.7,
+    "max": 135.8
+  },
+  "skeletal_muscle_mass": {
+    "min": 9.366400000000002,
+    "max": 44.9479
+  },
+  "body_fat_mass": {
+    "min": 2.2,
+    "max": 78.3
+  },
+  "body_fat_pct": {
+    "min": 3.0,
+    "max": 59.7
+  },
+  "BMI": {
+    "min": 15.09,
+    "max": 53.57
+  },
+  "BMR": {
+    "min": 987.875,
+    "max": 2415.625
+  },
+  "total_body_water": {
+    "min": 16.53,
+    "max": 77.31
+  },
+  "health_risk_score": {
+    "min": 15.609000909942395,
+    "max": 100.0
+  }
+}
