@@ -54,6 +54,8 @@ export function decryptResult(
   const slots    = Array.from(decoded);
 
   // WASM 메모리 해제
+  decryptor.delete();
+  encoder.delete();
   resultCipher.delete();
   plainText.delete();
 
