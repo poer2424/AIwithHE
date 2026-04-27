@@ -1,0 +1,74 @@
+[
+  {
+    "name": "MeanPredictor",
+    "val_mae_100": 15.790086674249343,
+    "val_mae_ci_low": 14.076738268925382,
+    "val_mae_ci_high": 17.402404782235152,
+    "val_grade_acc": 0.3173076923076923,
+    "val_grade_pm1_acc": 0.8125,
+    "val_r2": -0.004130298876301675
+  },
+  {
+    "name": "MajorityGrade",
+    "val_mae_100": 17.09106882010961,
+    "val_mae_ci_low": 15.089296509225896,
+    "val_mae_ci_high": 19.114763859019785,
+    "val_grade_acc": 0.3894230769230769,
+    "val_grade_pm1_acc": 0.8413461538461539,
+    "val_r2": -0.3075321701275342
+  },
+  {
+    "name": "TwoFeatureLinear",
+    "val_mae_100": 2.0004194899824173,
+    "val_mae_ci_low": 1.7964533510623302,
+    "val_mae_ci_high": 2.209194455824059,
+    "val_grade_acc": 0.8990384615384616,
+    "val_grade_pm1_acc": 1.0,
+    "val_r2": 0.9837089013698251
+  },
+  {
+    "name": "kNN(10)",
+    "val_mae_100": 1.1919861378646301,
+    "val_mae_ci_low": 1.0562767547994345,
+    "val_mae_ci_high": 1.3400454533185033,
+    "val_grade_acc": 0.9615384615384616,
+    "val_grade_pm1_acc": 1.0,
+    "val_r2": 0.9935446464040146
+  },
+  {
+    "name": "LinearRegression",
+    "val_mae_100": 0.08084741860986364,
+    "val_mae_ci_low": 0.06869349734467343,
+    "val_mae_ci_high": 0.09228119233115896,
+    "val_grade_acc": 0.9951923076923077,
+    "val_grade_pm1_acc": 1.0,
+    "val_r2": 0.9999636657207078
+  },
+  {
+    "name": "Ridge(alpha=0.01)",
+    "val_mae_100": 0.08068509381369322,
+    "val_mae_ci_low": 0.06817617364677422,
+    "val_mae_ci_high": 0.09293143248431143,
+    "val_grade_acc": 0.9951923076923077,
+    "val_grade_pm1_acc": 1.0,
+    "val_r2": 0.9999625921797258
+  },
+  {
+    "name": "Poly2+Ridge(alpha=0.1)",
+    "val_mae_100": 0.17840399878316102,
+    "val_mae_ci_low": 0.15432120224512014,
+    "val_mae_ci_high": 0.20497134388050753,
+    "val_grade_acc": 0.9903846153846154,
+    "val_grade_pm1_acc": 1.0,
+    "val_r2": 0.9998358253144204
+  },
+  {
+    "name": "GradientBoosting",
+    "val_mae_100": 0.9848151935830104,
+    "val_mae_ci_low": 0.8692182807080654,
+    "val_mae_ci_high": 1.1023252129778454,
+    "val_grade_acc": 0.9615384615384616,
+    "val_grade_pm1_acc": 1.0,
+    "val_r2": 0.9958568184366718
+  }
+]
