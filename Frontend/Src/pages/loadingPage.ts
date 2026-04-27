@@ -78,12 +78,10 @@ async function runPipeline(): Promise<void> {
     const { ciphertext } = encryptInput(state.input!, keySet);
     completeStep('encrypt');
 
-    // 3단계: 서버 전송 시작 (업로드 아이콘 먼저 완료 표시 후 추론 대기)
+    // 3단계: 서버 전송 (실제 요청 중 upload 단계를 진행 중으로 표시)
     const evalKeys = serializeEvalKeys(keySet);
-    completeStep('upload');
+    markInProgress('upload');
 
-    // 4단계: HE 추론 (서버가 암호문 상태에서 신경망 순전파 수행)
-    markInProgress('infer');
     const response = await analyzeHealth({
       ciphertext,
       evalKeys,
@@ -97,6 +95,9 @@ async function runPipeline(): Promise<void> {
         clientVersion: CLIENT_VERSION,
       },
     });
+
+    // 4단계: 응답 수신 완료 — upload·infer 모두 완료 처리
+    completeStep('upload');
     completeStep('infer');
 
     // 5단계: SK로 결과 암호문 복호화

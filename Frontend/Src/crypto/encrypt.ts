@@ -62,6 +62,8 @@ export function encryptInput(
   const ciphertext = cipherText.saveToBase64(seal.ComprModeType.zstd);
 
   // WASM 메모리 해제
+  encoder.delete();
+  encryptor.delete();
   plainText.delete();
   cipherText.delete();
 

@@ -13,15 +13,4 @@ export const HE_PARAMS = {
   securityLevel: 128,
 } as const;
 
-export const FIELD_ORDER_META = [
-  'height',
-  'weight',
-  'skeletalMuscleMass',
-  'bodyFatMass',
-  'bodyFatPercentage',
-  'bmi',
-  'basalMetabolicRate',
-  'totalBodyWater',
-] as const;
-
 export const CLIENT_VERSION = '1.0.0';
