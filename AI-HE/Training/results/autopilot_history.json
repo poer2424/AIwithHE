@@ -1,0 +1,185 @@
+[
+  {
+    "iteration": 1,
+    "train_config": {
+      "lr": 0.001,
+      "lr_min": 1e-05,
+      "warmup_epochs": 5,
+      "max_epochs": 300,
+      "batch_size": 64,
+      "early_stopping_patience": 20,
+      "lambda_w1": 0.001,
+      "lambda_w2": 0.001,
+      "lambda_a": 5e-05,
+      "lambda_a_warmup_epochs": 30,
+      "lambda_a_ramp_epochs": 20,
+      "lambda_c": 0.03,
+      "task_weights": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        1.0
+      ],
+      "swa_start_epoch": 200,
+      "swa_lr": 0.0001,
+      "dead_threshold": 0.05,
+      "dead_count_warn": 1,
+      "dead_count_halt": 3,
+      "seed": 42,
+      "device": "cpu"
+    },
+    "model_config": {
+      "input_dim": 8,
+      "hidden_dim": 8,
+      "output_dim": 5,
+      "n_anchors": 4,
+      "xavier_gain": 1.0
+    },
+    "final": {
+      "mae_overall_100": 0.8192907748830426,
+      "grade_acc": 0.9711538461538461,
+      "grade_pm1": 1.0,
+      "r2": 0.9970957554439711,
+      "per_task_mse": [
+        0.00042024777083350705,
+        0.006708938291105572,
+        0.06561100508186442,
+        0.0020691837923299586,
+        0.00011343839975403979
+      ],
+      "best_epoch": 240
+    },
+    "adjustments": [
+      "muscle/overall MSE ratio 59 > 30: weight 0.30 -> 0.15",
+      "metabolic/overall MSE ratio 578 > 30: weight 0.30 -> 0.15",
+      "MAE 0.82 in 1.5-4x: lambda_w1,w2 x0.5 -> (5.00e-04, 5.00e-04)"
+    ],
+    "met_target": false,
+    "reasons": [
+      "MAE 0.819 > 0.5",
+      "R\u00b2 0.9971 < 0.999"
+    ],
+    "duration_sec": 9.195982217788696
+  },
+  {
+    "iteration": 2,
+    "train_config": {
+      "lr": 0.001,
+      "lr_min": 1e-05,
+      "warmup_epochs": 5,
+      "max_epochs": 300,
+      "batch_size": 64,
+      "early_stopping_patience": 20,
+      "lambda_w1": 0.0005,
+      "lambda_w2": 0.0005,
+      "lambda_a": 5e-05,
+      "lambda_a_warmup_epochs": 30,
+      "lambda_a_ramp_epochs": 20,
+      "lambda_c": 0.009,
+      "task_weights": [
+        0.3,
+        0.15,
+        0.15,
+        0.3,
+        1.0
+      ],
+      "swa_start_epoch": 200,
+      "swa_lr": 0.0001,
+      "dead_threshold": 0.05,
+      "dead_count_warn": 1,
+      "dead_count_halt": 3,
+      "seed": 42,
+      "device": "cpu"
+    },
+    "model_config": {
+      "input_dim": 8,
+      "hidden_dim": 8,
+      "output_dim": 5,
+      "n_anchors": 4,
+      "xavier_gain": 1.0
+    },
+    "final": {
+      "mae_overall_100": 0.7356152966978116,
+      "grade_acc": 0.9711538461538461,
+      "grade_pm1": 1.0,
+      "r2": 0.9974907969359347,
+      "per_task_mse": [
+        0.00043684864132507095,
+        0.006718278891670534,
+        0.06644353919421231,
+        0.0020308588720161194,
+        9.800826850295083e-05
+      ],
+      "best_epoch": 295
+    },
+    "adjustments": [
+      "muscle/overall MSE ratio 69 > 30: weight 0.15 -> 0.10",
+      "metabolic/overall MSE ratio 678 > 30: weight 0.15 -> 0.10",
+      "MAE 0.74 very close: patience 30, max_epochs 400",
+      "R\u00b2 0.9975 < target: finer L2 x0.5"
+    ],
+    "met_target": false,
+    "reasons": [
+      "MAE 0.736 > 0.5",
+      "R\u00b2 0.9975 < 0.999"
+    ],
+    "duration_sec": 8.792863368988037
+  },
+  {
+    "iteration": 3,
+    "train_config": {
+      "lr": 0.001,
+      "lr_min": 1e-05,
+      "warmup_epochs": 5,
+      "max_epochs": 400,
+      "batch_size": 64,
+      "early_stopping_patience": 30,
+      "lambda_w1": 0.00025,
+      "lambda_w2": 0.00025,
+      "lambda_a": 5e-05,
+      "lambda_a_warmup_epochs": 30,
+      "lambda_a_ramp_epochs": 20,
+      "lambda_c": 0.0045,
+      "task_weights": [
+        0.3,
+        0.1,
+        0.1,
+        0.3,
+        1.0
+      ],
+      "swa_start_epoch": 200,
+      "swa_lr": 0.0001,
+      "dead_threshold": 0.05,
+      "dead_count_warn": 1,
+      "dead_count_halt": 3,
+      "seed": 42,
+      "device": "cpu"
+    },
+    "model_config": {
+      "input_dim": 8,
+      "hidden_dim": 8,
+      "output_dim": 5,
+      "n_anchors": 4,
+      "xavier_gain": 1.0
+    },
+    "final": {
+      "mae_overall_100": 0.41247671161870164,
+      "grade_acc": 0.9759615384615384,
+      "grade_pm1": 1.0,
+      "r2": 0.9992124913879591,
+      "per_task_mse": [
+        0.0004122748143609234,
+        0.005836476316974872,
+        0.06659804038398484,
+        0.0012559370156545297,
+        3.0759708770738973e-05
+      ],
+      "best_epoch": 399
+    },
+    "adjustments": [],
+    "met_target": true,
+    "reasons": [],
+    "duration_sec": 11.358490943908691
+  }
+]
