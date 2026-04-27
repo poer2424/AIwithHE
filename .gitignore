@@ -132,9 +132,6 @@ mlruns/
 lightning_logs/
 tensorboard/
 runs/
-checkpoints/
-*.npz
-*.npy
 !**/fixtures/**/*.npy
 
 # ─── Docker / 로컬 볼륨 ─────────────────────────────────────────
