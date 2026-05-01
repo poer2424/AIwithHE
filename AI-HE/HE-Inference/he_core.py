@@ -11,25 +11,29 @@ class HEInferenceError(RuntimeError): pass
 class HEInferenceEngine:
     # 시스템 설계서 규격에 따른 기본 스케일
     EXPECTED_SCALE = 2**40
+    # 명세에 따른 고정 가중치 파일명 지정
+    DEFAULT_WEIGHTS_PATH = "weights.npz"
 
-    def __init__(self, weights_path: str):
+    def __init__(self, weights_path: str = DEFAULT_WEIGHTS_PATH):
         """가중치 파일 무결성 및 신경망 형상 검증"""
         if not os.path.exists(weights_path):
-            raise HEModelError("MODEL_WEIGHTS_NOT_FOUND: 가중치 파일 경로 오류")
+            raise HEModelError(f"MODEL_WEIGHTS_NOT_FOUND: 가중치 파일 경로 오류 ({weights_path})")
             
         try:
-            # 리스트 변환 전 raw numpy 상태에서 형상 무결성 통합 검증
             data = np.load(weights_path)
-            required_shapes = {'W1': (8, 8), 'b1': (8,), 'W2': (8, 5), 'b2': (5,)}
+            
+            # 1. 무결성 검사는 파일 원본 상태인 (5, 8)로 진행 (PyTorch Linear 원본 규격)
+            required_shapes = {'W1': (8, 8), 'b1': (8,), 'W2': (5, 8), 'b2': (5,)}
             
             for key, shape in required_shapes.items():
                 if key not in data:
                     raise HEModelError(f"MODEL_LOAD_FAILED: 파라미터 {key} 누락")
                 if data[key].shape != shape:
-                    raise HEModelError(f"INVALID_MODEL_SHAPE: {key} 형상 불일치")
+                    raise HEModelError(f"INVALID_MODEL_SHAPE: {key} 형상 불일치 (expected {shape}, got {data[key].shape})")
 
-            self.W1, self.b1 = data['W1'].tolist(), data['b1'].tolist()
-            self.W2, self.b2 = data['W2'].tolist(), data['b2'].tolist()
+            # 2. TenSEAL 연산(1x8 @ 8x5)을 위해 변수 할당 시점에 명시적으로 전치(.T) 적용
+            self.W1, self.b1 = data['W1'].T.tolist(), data['b1'].tolist()
+            self.W2, self.b2 = data['W2'].T.tolist(), data['b2'].tolist()
                 
         except HEModelError:
             raise
@@ -73,7 +77,7 @@ class HEInferenceEngine:
             # Activation: 제곱 근사 및 재선형화 후 스케일 리셋
             hidden_sq = (hidden.square().relinearize()).rescale_to_next()
             
-            # Layer 2: 최종 출력층
+            # Layer 2: 최종 출력층 (스케일 2^80 유지)
             output = hidden_sq.matmul(self.W2) + self.b2
             
             return output.serialize()
