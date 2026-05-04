@@ -45,13 +45,19 @@ public class AnalyzeService {
         log.info("검증/역직렬화 완료. Cipher: {}B, Relin: {}B, Galois: {}B",
                 cipherBytes.length, relinBytes.length, galoisBytes.length);
 
-        // 3. HE 추론 모듈 호출 (현재는 Mock)
+        // 3. HE 추론 모듈 호출
         byte[] resultCipherBytes;
         try {
-            // 추가됨: 비동기로 HE 모듈을 호출하고 최대 60초 대기
+            // mock으로 가짜요청, 가짜응답 받는곳
             resultCipherBytes = CompletableFuture.supplyAsync(() ->
                     heInferenceService.runInferenceMock(cipherBytes, relinBytes, galoisBytes)
             ).orTimeout(60, TimeUnit.SECONDS).join();
+
+            //todo: 실제 he 추론모듈 서버에서 요청과 응답받는부분인데, 실제 주소받고 연결되면 위에 mock호출하는부분 삭제후 아래 코드 주석삭제.
+//            resultCipherBytes = CompletableFuture.supplyAsync(() ->
+//                    heInferenceService.runInference(cipherBytes, relinBytes, galoisBytes)
+//            ).orTimeout(60, TimeUnit.SECONDS).join();
+
         } catch (CompletionException e) {
             Throwable cause = e.getCause();
             if (cause instanceof TimeoutException) {
