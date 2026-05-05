@@ -23,4 +23,17 @@ public class GlobalExceptionHandler {
                 )
         ));
     }
+
+    //He 추론중 타임아웃(504) 또는 실패(500)
+    @ExceptionHandler(HeInferenceException.class)
+    public ResponseEntity<Map<String, Object>> handleHeInferenceException(HeInferenceException ex) {
+        log.error("HE 추론 시스템 에러: {} - {}", ex.getCode(), ex.getMessage());
+        return ResponseEntity.status(ex.getStatus()).body(Map.of(
+                "error", Map.of(
+                        "code", ex.getCode(),
+                        "message", ex.getMessage(),
+                        "details", Map.of()
+                )
+        ));
+    }
 }

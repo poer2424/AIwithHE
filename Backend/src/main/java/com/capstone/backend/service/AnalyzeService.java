@@ -2,14 +2,20 @@ package com.capstone.backend.service;
 
 import com.capstone.backend.api.dto.AnalyzeRequest;
 import com.capstone.backend.api.dto.AnalyzeResponse;
+import com.capstone.backend.exception.HeInferenceException;
 import com.capstone.backend.exception.HeValidationException;
 import com.capstone.backend.he.HeInferenceService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.Base64;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Service
 public class AnalyzeService {
@@ -39,8 +45,28 @@ public class AnalyzeService {
         log.info("검증/역직렬화 완료. Cipher: {}B, Relin: {}B, Galois: {}B",
                 cipherBytes.length, relinBytes.length, galoisBytes.length);
 
-        // 3. HE 추론 모듈 호출 (현재는 Mock)
-        byte[] resultCipherBytes = heInferenceService.runInferenceMock(cipherBytes, relinBytes, galoisBytes);
+        // 3. HE 추론 모듈 호출
+        byte[] resultCipherBytes;
+        try {
+            // mock으로 가짜요청, 가짜응답 받는곳
+            resultCipherBytes = CompletableFuture.supplyAsync(() ->
+                    heInferenceService.runInferenceMock(cipherBytes, relinBytes, galoisBytes)
+            ).orTimeout(60, TimeUnit.SECONDS).join();
+
+            //todo: 실제 he 추론모듈 서버에서 요청과 응답받는부분인데, 실제 주소받고 연결되면 위에 mock호출하는부분 삭제후 아래 코드 주석삭제.
+//            resultCipherBytes = CompletableFuture.supplyAsync(() ->
+//                    heInferenceService.runInference(cipherBytes, relinBytes, galoisBytes)
+//            ).orTimeout(60, TimeUnit.SECONDS).join();
+
+        } catch (CompletionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof TimeoutException) {
+                // 60초 초과 시 504 Timeout 발생
+                throw new HeInferenceException(HttpStatus.GATEWAY_TIMEOUT, "HE_INFERENCE_TIMEOUT", "HE 추론 시간(60초)을 초과했습니다.");
+            }
+            // 그 외 알 수 없는 모듈 뻗음 등은 500 에러 처리
+            throw new HeInferenceException(HttpStatus.INTERNAL_SERVER_ERROR, "HE_INFERENCE_FAILED", "HE 모듈 내부 연산 중 오류가 발생했습니다.");
+        }
 
         // 4. 결과를 다시 Base64로 인코딩
         String resultCiphertextBase64 = Base64.getEncoder().encodeToString(resultCipherBytes);
