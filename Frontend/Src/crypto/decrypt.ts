@@ -17,7 +17,7 @@ import type { AnalysisResult } from '../types/inbody';
 import type { HEKeySet } from './keygen';
 
 export interface DecryptInput {
-  resultCiphertext: string;  // zstd 압축 Base64 직렬화된 결과 암호문
+  resultCiphertext: string;  // Base64 직렬화된 결과 암호문(legacy 단일 또는 v2 패킹)
   remainingLevel: number;    // 남은 모듈러스 레벨 (0이면 복호화 불가)
 }
 
@@ -37,29 +37,119 @@ export function decryptResult(
     );
   }
 
+  // v2.0: [4-byte length][cipher bytes] * 5 패킹 우선 파싱 시도.
+  // 실패 시 legacy(단일 암호문 Base64)로 자동 fallback.
+  const packedChunks = tryParseLengthPrefixedPayload(encrypted.resultCiphertext, RESULT_FIELD_ORDER.length);
+  if (packedChunks) {
+    return decryptPackedCiphertexts(packedChunks, keySet);
+  }
+
+  return decryptSingleCiphertext(encrypted.resultCiphertext, keySet);
+}
+
+function decryptSingleCiphertext(resultCiphertext: string, keySet: HEKeySet): AnalysisResult {
   const { seal, context } = keySet;
 
-  // Base64 → SEAL Ciphertext 복원
   const resultCipher = new seal.Ciphertext();
-  resultCipher.loadFromBase64(context, encrypted.resultCiphertext);
+  resultCipher.loadFromBase64(context, resultCiphertext);
 
-  // SecretKey로 복호화
-  const decryptor  = new seal.Decryptor(context, keySet.secretKey);
-  const plainText  = new seal.Plaintext();
+  const decryptor = new seal.Decryptor(context, keySet.secretKey);
+  const plainText = new seal.Plaintext();
   decryptor.decrypt(resultCipher, plainText);
 
-  // Float64 디코딩 (전체 슬롯 반환 — 필요한 슬롯만 추출)
-  const encoder  = new seal.CKKSEncoder(context);
-  const decoded  = encoder.decodeFloat64(plainText) as Float64Array;
-  const slots    = Array.from(decoded);
+  const encoder = new seal.CKKSEncoder(context);
+  const decoded = encoder.decodeFloat64(plainText) as Float64Array;
+  const slots = Array.from(decoded);
 
-  // WASM 메모리 해제
   decryptor.delete();
   encoder.delete();
   resultCipher.delete();
   plainText.delete();
 
   return mapSlotsToResult(slots);
+}
+
+function decryptPackedCiphertexts(cipherChunks: string[], keySet: HEKeySet): AnalysisResult {
+  const { seal, context } = keySet;
+  const decryptor = new seal.Decryptor(context, keySet.secretKey);
+  const encoder = new seal.CKKSEncoder(context);
+
+  const outputs: number[] = [];
+  for (const chunkBase64 of cipherChunks) {
+    const cipher = new seal.Ciphertext();
+    const plain = new seal.Plaintext();
+    try {
+      cipher.loadFromBase64(context, chunkBase64);
+      decryptor.decrypt(cipher, plain);
+      const decoded = encoder.decodeFloat64(plain) as Float64Array;
+      outputs.push(decoded[0] ?? 0);
+    } catch {
+      throw new Error(
+        'INCOMPATIBLE_RESULT_CIPHERTEXT: 서버 결과 암호문 포맷을 현재 클라이언트(node-seal)가 해석할 수 없습니다.',
+      );
+    } finally {
+      cipher.delete();
+      plain.delete();
+    }
+  }
+
+  decryptor.delete();
+  encoder.delete();
+
+  return mapSlotsToResult(outputs);
+}
+
+function tryParseLengthPrefixedPayload(base64Payload: string, expectedCount: number): string[] | null {
+  let bytes: Uint8Array;
+  try {
+    bytes = base64ToBytes(base64Payload);
+  } catch {
+    return null;
+  }
+
+  let offset = 0;
+  const parts: string[] = [];
+
+  while (offset + 4 <= bytes.length && parts.length < expectedCount) {
+    const length = readUint32BE(bytes, offset);
+    offset += 4;
+
+    if (length <= 0 || offset + length > bytes.length) {
+      return null;
+    }
+
+    const chunk = bytes.slice(offset, offset + length);
+    offset += length;
+    parts.push(bytesToBase64(chunk));
+  }
+
+  if (parts.length !== expectedCount || offset !== bytes.length) {
+    return null;
+  }
+
+  return parts;
+}
+
+function readUint32BE(bytes: Uint8Array, offset: number): number {
+  return ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
+}
+
+function base64ToBytes(base64: string): Uint8Array {
+  const normalized = base64.replace(/\s+/g, '');
+  const binary = atob(normalized);
+  const output = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    output[i] = binary.charCodeAt(i);
+  }
+  return output;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
 }
 
 /**
