@@ -7,10 +7,10 @@
  */
 
 export const HE_PARAMS = {
-  polyModulusDegree: 8192,
-  coeffModulusBits: [60, 40, 40, 60] as readonly number[],
+  polyModulusDegree: 16384,
+  coeffModulusBits: [60, 40, 40, 40, 60] as readonly number[],
   scale: 2 ** 40,          // ≈ 1.1 × 10¹²  (소수점 ~12자리 정밀도)
   securityLevel: 128,
 } as const;
 
-export const CLIENT_VERSION = '1.0.0';
+export const CLIENT_VERSION = '2.0.0';
