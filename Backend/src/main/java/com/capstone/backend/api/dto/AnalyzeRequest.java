@@ -21,6 +21,6 @@ public record AnalyzeRequest(
     ){}
     public record Metadata(
             List<String> fieldOrder,
-            int clientVersion
+            String clientVersion
     ){}
 }
