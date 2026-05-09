@@ -39,8 +39,8 @@ public class AnalyzeService {
 
         // 2. Base64 역직렬화
         byte[] cipherBytes = decodeBase64(request.ciphertext(), "ciphertext");
-        byte[] relinBytes = decodeBase64(request.evalkeys().relinkeys(), "relinKeys");
-        byte[] galoisBytes = decodeBase64(request.evalkeys().galoiskeys(), "galoisKeys");
+        byte[] relinBytes = decodeBase64(request.evalKeys().relinKeys(), "relinKeys");
+        byte[] galoisBytes = decodeBase64(request.evalKeys().galoisKeys(), "galoisKeys");
 
         log.info("검증/역직렬화 완료. Cipher: {}B, Relin: {}B, Galois: {}B",
                 cipherBytes.length, relinBytes.length, galoisBytes.length);
@@ -79,10 +79,10 @@ public class AnalyzeService {
         if (!EXPECTED_FIELD_ORDER.equals(request.metadata().fieldOrder())) {
             throw new HeValidationException("FIELD_ORDER_MISMATCH", "입력 필드 순서가 서버 스펙과 불일치합니다.");
         }
-        if (request.heparam().polyModulusDegree() != 8192) {
+        if (request.heParams().polyModulusDegree() != 16384) {
             throw new HeValidationException("INVALID_HE_PARAMS", "지원하지 않는 polyModulusDegree 입니다.");
         }
-        if (!List.of(60, 40, 40, 60).equals(request.heparam().coeffModulusBits())) {
+        if (!List.of(60, 40, 40, 40, 60).equals(request.heParams().coeffModulusBits())) {
             throw new HeValidationException("INVALID_HE_PARAMS", "지원하지 않는 coeffModulusBits 체인입니다.");
         }
     }
