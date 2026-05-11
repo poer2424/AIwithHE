@@ -35,14 +35,15 @@ public class HeInferenceService {
         return "dummy_encrypted_result_bytes".getBytes();
     }
 
-    public byte[] runInference(byte[] cipherBytes, byte[] relinBytes, byte[] galoisBytes) {
+    public byte[] runInference(byte[] cipherBytes, byte[] relinBytes, byte[] galoisBytes, HeRequest.HeParams heParams) {
         log.info("실제 HE 추론 모듈 REST API 호출 시작 (URL: {})", heServerUrl);
 
         // 1. 내부 통신용 JSON Body 생성 (byte[] -> Base64)
         HeRequest requestBody = new HeRequest(
                 Base64.getEncoder().encodeToString(cipherBytes),
                 Base64.getEncoder().encodeToString(relinBytes),
-                Base64.getEncoder().encodeToString(galoisBytes)
+                Base64.getEncoder().encodeToString(galoisBytes),
+                heParams
         );
 
         // 2. 외부 HE 서버로 POST 요청 전송
