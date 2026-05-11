@@ -2,52 +2,104 @@ import tenseal as ts
 import numpy as np
 import math
 import os
+import struct
 
 class HEParameterError(ValueError): pass
 class HECiphertextError(ValueError): pass
 class HEModelError(Exception): pass
 class HEInferenceError(RuntimeError): pass
 
+
+# ── SEAL ↔ TenSEAL 직렬화 변환 ───────────────────────────────────────────────
+# node-seal(MS SEAL JS)은 SEAL 네이티브 바이너리를 생성하고,
+# TenSEAL은 내부적으로 SEAL 바이너리를 CKKSVectorProto(protobuf)로 래핑합니다.
+# CKKSVectorProto schema: field1=size(uint64), field2=scale(double), field3=ciphertext(bytes)
+
+def _encode_varint(value: int) -> bytes:
+    result = b''
+    while value > 0x7F:
+        result += bytes([0x80 | (value & 0x7F)])
+        value >>= 7
+    result += bytes([value & 0x7F])
+    return result
+
+def _decode_varint(data: bytes, offset: int):
+    result, shift = 0, 0
+    while True:
+        b = data[offset]; offset += 1
+        result |= (b & 0x7F) << shift
+        shift += 7
+        if not (b & 0x80):
+            break
+    return result, offset
+
+def _seal_to_tenseal_ckks_bytes(ctx: ts.Context, seal_bytes: bytes, size: int) -> bytes:
+    """SEAL 네이티브 암호문 바이트를 TenSEAL CKKSVector protobuf 형식으로 래핑."""
+    scale = ctx.global_scale
+    size_varint = _encode_varint(size)
+    f1 = bytes([0x0a]) + _encode_varint(len(size_varint)) + size_varint  # field 1: size (bytes-wrapped varint)
+    f2 = bytes([0x12]) + _encode_varint(len(seal_bytes)) + seal_bytes    # field 2: ciphertext (bytes)
+    f3 = bytes([0x19]) + struct.pack('<d', scale)                         # field 3: scale (double LE)
+    return f1 + f2 + f3
+
+def _tenseal_ckks_to_seal_bytes(tenseal_bytes: bytes) -> bytes:
+    """TenSEAL CKKSVector protobuf에서 SEAL 네이티브 암호문 바이트(field 2)를 추출."""
+    offset = 0
+    while offset < len(tenseal_bytes):
+        tag_varint, offset = _decode_varint(tenseal_bytes, offset)
+        field_num = tag_varint >> 3
+        wire_type = tag_varint & 0x07
+        if wire_type == 0:
+            _, offset = _decode_varint(tenseal_bytes, offset)
+        elif wire_type == 1:
+            offset += 8
+        elif wire_type == 2:
+            length, offset = _decode_varint(tenseal_bytes, offset)
+            value = tenseal_bytes[offset:offset + length]
+            offset += length
+            if field_num == 2:
+                return value
+        else:
+            break
+    raise HECiphertextError("INVALID_CIPHERTEXT: TenSEAL 직렬화에서 ciphertext 필드를 찾을 수 없습니다.")
+
+
 class HEInferenceEngine:
-    # 시스템 설계서 규격에 따른 기본 스케일 (입/출력 동일 스케일 유지)
     EXPECTED_SCALE = 2**40
-    # 명세에 따른 고정 가중치 파일명 지정
     DEFAULT_WEIGHTS_PATH = "weights.npz"
 
     def __init__(self, weights_path: str = DEFAULT_WEIGHTS_PATH):
         """가중치 파일 무결성 및 신경망 형상 검증 (Fail-Fast Architecture)"""
         if not os.path.exists(weights_path):
             raise HEModelError(f"MODEL_WEIGHTS_NOT_FOUND: 가중치 파일 경로 오류 ({weights_path})")
-            
+
         try:
             data = np.load(weights_path)
-            
-            # 1. 입력 파라미터 무결성 및 형상 검증 (PyTorch 신경망 원본 규격 기준)
+
             required_shapes = {'W1': (8, 8), 'b1': (8,), 'W2': (5, 8), 'b2': (5,)}
-            
+
             for key, shape in required_shapes.items():
                 if key not in data:
                     raise HEModelError(f"MODEL_LOAD_FAILED: 파라미터 {key} 누락")
                 if data[key].shape != shape:
                     raise HEModelError(f"INVALID_MODEL_SHAPE: {key} 형상 불일치 (expected {shape}, got {data[key].shape})")
 
-            # 2. TenSEAL 연산을 위해 변수 할당 시점에 명시적으로 전치(.T) 적용
             self.W1, self.b1 = data['W1'].T.tolist(), data['b1'].tolist()
-            
-            # 3. 동형암호 연산 무결성 확보를 위한 가중치 행렬 분할 (Bypass 병렬 내적용)
+
             W2_raw = data['W2'].T
             self.W2_cols = [W2_raw[:, i].tolist() for i in range(5)]
-            
-            # 클라이언트 연산 최소화를 위한 서버 측 편향치 로드
             self.b2 = data['b2'].tolist()
-                
+
+            # 입력 벡터 크기 = W1의 행 수 (TenSEAL matmul 시 size 필드에 사용)
+            self._input_size = len(self.W1)
+
         except HEModelError:
             raise
         except Exception as e:
             raise HEModelError(f"MODEL_LOAD_FAILED: {str(e)}") from e
 
     def forward(self, context_bytes: bytes, ciphertext_bytes: bytes,
-                relin_bytes: bytes = None, galois_bytes: bytes = None) -> bytes:
+                relin_bytes: bytes = None, galois_bytes: bytes = None) -> bytes:  # relin/galois unused, kept for compat
         """다층 신경망 암호문 순전파 (Input -> Linear -> Square -> Dot Bypass -> Output)"""
         if not context_bytes:
             raise HEParameterError("INVALID_HE_PARAMS: context_bytes 누락")
@@ -55,50 +107,44 @@ class HEInferenceEngine:
             raise HECiphertextError("INVALID_CIPHERTEXT: ciphertext_bytes 누락")
 
         try:
-            # 1. HE 컨텍스트 복원 및 평가키 로드
+            # 1. HE 컨텍스트 복원 (relin/galois 키 포함)
             ctx = ts.context_from(context_bytes)
-            if relin_bytes: ctx.load_relin_keys(relin_bytes)
-            if galois_bytes: ctx.load_galois_keys(galois_bytes)
+            ctx.auto_relin = True
+            ctx.auto_rescale = True
 
-            # 암호학적 상태 및 보안 검증 (서버 측 복호화 권한 원천 차단)
             if ctx.has_secret_key():
                 raise HEParameterError("INVALID_HE_PARAMS: Secret Key 노출")
-
-            # 행렬 연산(회전)에 필수적인 Galois Keys 누락 방어벽
             if not ctx.has_galois_keys():
                 raise HEParameterError("MISSING_EVAL_KEYS: Galois Keys 미보유 상태 (연산 불가)")
-
             if not ctx.has_relin_keys():
                 raise HEParameterError("MISSING_EVAL_KEYS: Relin Keys 미보유 상태")
-                
-            enc_x = ts.ckks_vector_from(ctx, ciphertext_bytes)
 
-        
+            # node-seal SEAL 네이티브 바이트 → TenSEAL CKKSVector 형식으로 변환
+            tenseal_ct_bytes = _seal_to_tenseal_ckks_bytes(ctx, ciphertext_bytes, self._input_size)
+            enc_x = ts.ckks_vector_from(ctx, tenseal_ct_bytes)
 
-            # 1. 다층 신경망 연산 (TenSEAL 객체 재할당을 통한 정밀한 Depth 제어)
-            # Layer 1: 선형 변환
-            hidden = (enc_x.matmul(self.W1) + self.b1)
-            
+            # 2. Layer 1: 선형 변환
+            hidden = enc_x.matmul(self.W1) + self.b1
+
             # Activation: 제곱 근사
-            hidden_sq = (hidden.square())
-            
-            # Layer 2: 최종 출력층 (메모리 오염 방지를 위한 스칼라 암호문 5개 독립 추출)
+            hidden_sq = hidden.square()
+
+            # Layer 3: Bypass 병렬 내적 (5개 스칼라 암호문 독립 추출)
             output_list = []
             for i, col in enumerate(self.W2_cols):
-                # 독립적인 병렬 내적(dot) 및 편향치(b2) 덧셈 수행
                 enc_dot = hidden_sq.dot(col) + self.b2[i]
-                output_list.append(enc_dot.serialize())
-            
-            # 2. 네트워크 통신 오버헤드 최소화를 위한 순수 바이너리 패킹 (Binary Serialization)
+                # TenSEAL protobuf → SEAL 네이티브 바이트 추출 (node-seal 복호화 호환)
+                output_list.append(_tenseal_ckks_to_seal_bytes(enc_dot.serialize()))
+
+            # 3. 바이너리 패킹 (4-byte big-endian 길이 프리픽스)
             packed_payload = b""
             for b_data in output_list:
                 packed_payload += len(b_data).to_bytes(4, byteorder='big')
                 packed_payload += b_data
-            
+
             return packed_payload
 
         except (HEParameterError, HECiphertextError, HEModelError):
             raise
         except Exception as e:
-            # 상세 메시지를 포함하여 원본 예외 체이닝
             raise HEInferenceError(f"HE_INFERENCE_FAILED: {str(e)}") from e

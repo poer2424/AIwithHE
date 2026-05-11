@@ -8,4 +8,12 @@ export default defineConfig({
   },
   // 빌드 시 WASM 파일을 assets에 포함
   assetsInclude: ['**/*.wasm'],
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
+    },
+  },
 });
