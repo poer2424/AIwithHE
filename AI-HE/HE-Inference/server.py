@@ -19,7 +19,7 @@ from typing import List
 
 import tenseal as ts
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import AliasChoices, BaseModel, Field
 
 from he_core import (
     HEInferenceEngine,
@@ -57,16 +57,20 @@ app = FastAPI(title="HE Inference Server", version="1.0.0", lifespan=lifespan)
 # ── 요청 / 응답 스키마 ─────────────────────────────────────────────────────────
 
 class HeParamsDTO(BaseModel):
-    poly_modulus_degree: int
-    coeff_mod_bit_sizes: List[int]
+    poly_modulus_degree: int = Field(
+        validation_alias=AliasChoices("poly_modulus_degree", "polyModulusDegree"),
+    )
+    coeff_mod_bit_sizes: List[int] = Field(
+        validation_alias=AliasChoices("coeff_mod_bit_sizes", "coeffModulusBits"),
+    )
     scale: float
 
 
 class InferenceRequest(BaseModel):
-    ciphertext: str       # Base64 (SEAL 네이티브, node-seal 생성)
-    relinKeys: str        # Base64 (SEAL 네이티브)
-    galoisKeys: str       # Base64 (SEAL 네이티브)
-    heParams: HeParamsDTO
+    ciphertext: str
+    relinKeys: str = Field(validation_alias=AliasChoices("relinKeys", "relin_keys"))
+    galoisKeys: str = Field(validation_alias=AliasChoices("galoisKeys", "galois_keys"))
+    heParams: HeParamsDTO = Field(validation_alias=AliasChoices("heParams", "he_params"))
 
 
 class InferenceResponse(BaseModel):
