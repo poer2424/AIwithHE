@@ -4,8 +4,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Base64;
 
@@ -18,8 +20,12 @@ public class HeInferenceService {
     @Value("${he.server.url:http://localhost:8000/api/inference}")
     private String heServerUrl;
 
-    public HeInferenceService() {
-        this.restClient = RestClient.create();
+    public HeInferenceService(JsonMapper jsonMapper) {
+        this.restClient = RestClient.builder()
+                .configureMessageConverters(builder -> builder
+                        .registerDefaults()
+                        .withJsonConverter(new JacksonJsonHttpMessageConverter(jsonMapper)))
+                .build();
     }
 
     //테스트용 mock 호출 메소드입니다.
