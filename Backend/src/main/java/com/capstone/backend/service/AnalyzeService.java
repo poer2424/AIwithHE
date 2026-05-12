@@ -5,6 +5,7 @@ import com.capstone.backend.api.dto.AnalyzeResponse;
 import com.capstone.backend.exception.HeInferenceException;
 import com.capstone.backend.exception.HeValidationException;
 import com.capstone.backend.he.HeInferenceService;
+import com.capstone.backend.he.HeRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -48,8 +49,12 @@ public class AnalyzeService {
         // 3. HE 추론 모듈 호출
         byte[] resultCipherBytes;
         try {
+            AnalyzeRequest.HeParams src = request.heParams();
+            HeRequest.HeParams heParams = new HeRequest.HeParams(
+                    src.polyModulusDegree(), src.coeffModulusBits(), src.scale());
+
             resultCipherBytes = CompletableFuture.supplyAsync(() ->
-                    heInferenceService.runInference(cipherBytes, relinBytes, galoisBytes)
+                    heInferenceService.runInference(cipherBytes, relinBytes, galoisBytes, heParams)
             ).orTimeout(60, TimeUnit.SECONDS).join();
 
         } catch (CompletionException e) {

@@ -16,7 +16,7 @@ import type { AnalyzeRequest, AnalyzeResponse, ApiError } from '../types/inbody'
 // vite-env.d.ts의 ImportMeta 확장으로 타입 안전하게 접근
 const BASE_URL: string =
   (typeof import.meta !== 'undefined' && (import.meta as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL)
-  || 'http://localhost:8000/api/v1';
+  || '/api/v1';
 
 // HE 추론은 최대 60초이므로 클라이언트 타임아웃은 75초로 설정 (여유 15초)
 const REQUEST_TIMEOUT_MS = 75_000;
