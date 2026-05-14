@@ -12,8 +12,8 @@
 import axios, { AxiosError } from 'axios';
 import type { AnalyzeRequest, AnalyzeResponse, ApiError } from '../types/inbody';
 
-// 환경변수 미설정 시 로컬 개발 서버 기본값 사용
-// vite-env.d.ts의 ImportMeta 확장으로 타입 안전하게 접근
+// 환경변수 미설정 시 Vite 개발 프록시 경로 사용 (/api → localhost:8080)
+// 배포 시에는 .env.production의 VITE_API_BASE_URL로 실제 서버 주소를 지정
 const BASE_URL: string =
   (typeof import.meta !== 'undefined' && (import.meta as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL)
   || '/api/v1';

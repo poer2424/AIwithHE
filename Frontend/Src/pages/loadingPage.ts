@@ -41,9 +41,9 @@ export function renderLoadingPage(): void {
 
   const app = document.getElementById('app')!;
   app.innerHTML = `
-    <div class="page" id="loading-page">
-      <h1>분석 중...</h1>
-      <p class="subtitle">개인 정보는 암호화된 상태로만 처리됩니다.</p>
+    <div class="lp-page" id="loading-page">
+      <h1 class="lp-title">🔒 분석 중...</h1>
+      <p class="lp-subtitle">개인 정보는 암호화된 상태로만 처리됩니다.</p>
 
       <div class="steps">
         ${STEPS.map((s) => `
@@ -54,9 +54,9 @@ export function renderLoadingPage(): void {
         `).join('')}
       </div>
 
-      <div id="loading-error" class="error-msg" style="display:none;">
+      <div id="loading-error" class="lp-error" style="display:none;">
         <p id="loading-error-msg"></p>
-        <button class="btn-secondary" id="retry-btn">다시 시도</button>
+        <button class="lp-retry-btn" id="retry-btn">↩ 다시 시도</button>
       </div>
     </div>
   `;
