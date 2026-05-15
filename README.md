@@ -1,5 +1,43 @@
 # Software-Capstone2
 
+## 빠른 시작 (Docker Compose)
+
+### 전체 실행
+
+```bash
+# 전체 서비스 빌드 및 실행
+docker compose up --build
+
+# 백그라운드 실행
+docker compose up --build -d
+
+# 서비스 종료
+docker compose down
+```
+
+| 서비스 | 주소 |
+|--------|------|
+| 프론트엔드 | http://localhost:5173 |
+| 백엔드 API | http://localhost:8000 |
+| HE 추론 서버 | http://localhost:8001 |
+
+### 모듈별 개별 빌드 및 실행
+
+```bash
+# HE 추론 서버만
+docker compose up --build he
+
+# 백엔드만
+docker compose up --build backend
+
+# 프론트엔드만
+docker compose up --build frontend
+```
+
+> 백엔드는 HE 서버에 의존하므로, 백엔드 단독 실행 시 HE 서버가 먼저 떠 있어야 합니다.
+
+---
+
 **주제:** 동형암호를 이용한 사생활 보호 인바디 분석 웹 서비스
 
 **개발 순서:** 기획 및 설계 → 코어 개발 → 시스템 통합 → 최적화 및 테스트
