@@ -1,0 +1,6 @@
+Backend/target/
+Frontend/node_modules/
+Frontend/dist/
+AI-HE/HE-Inference/venv/
+AI-HE/HE-Inference/__pycache__/
+AI-HE/HE-Inference/*.pyc
