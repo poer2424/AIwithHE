@@ -1,15 +1,17 @@
 package com.capstone.backend.he;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
-// HE 서버로 보낼 요청 DTO
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record HeRequest(
         String ciphertext,
         String relinKeys,
         String galoisKeys,
-        HeParams heParams
+        HeParams heParams,
+        @JsonProperty("tensealContextBlob") String tensealContextBlob
 ) {
     public record HeParams(
             @JsonProperty("poly_modulus_degree") int polyModulusDegree,

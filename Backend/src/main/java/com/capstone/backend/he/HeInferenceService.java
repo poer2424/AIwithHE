@@ -59,16 +59,32 @@ public class HeInferenceService {
         return "dummy_encrypted_result_bytes".getBytes();
     }
 
-    public byte[] runInference(byte[] cipherBytes, byte[] relinBytes, byte[] galoisBytes, HeRequest.HeParams heParams) {
-        log.info("실제 HE 추론 모듈 REST API 호출 시작 (URL: {})", heServerUrl);
+    public byte[] runInferenceWithClientContext(
+            byte[] cipherBytes, byte[] contextBlobBytes, HeRequest.HeParams heParams) {
+        log.info("HE 추론 (클라이언트 context), context={}B", contextBlobBytes.length);
+        HeRequest body = new HeRequest(
+                Base64.getEncoder().encodeToString(cipherBytes),
+                "",
+                "",
+                heParams,
+                Base64.getEncoder().encodeToString(contextBlobBytes)
+        );
+        return sendInferenceRequest(body);
+    }
 
-        HeRequest requestBody = new HeRequest(
+    public byte[] runInference(byte[] cipherBytes, byte[] relinBytes, byte[] galoisBytes, HeRequest.HeParams heParams) {
+        log.info("HE 추론 (레거시 EvalKeys)");
+        HeRequest body = new HeRequest(
                 Base64.getEncoder().encodeToString(cipherBytes),
                 Base64.getEncoder().encodeToString(relinBytes),
                 Base64.getEncoder().encodeToString(galoisBytes),
-                heParams
+                heParams,
+                null
         );
+        return sendInferenceRequest(body);
+    }
 
+    private byte[] sendInferenceRequest(HeRequest requestBody) {
         String json;
         try {
             json = jsonMapper.writeValueAsString(requestBody);
@@ -105,7 +121,7 @@ public class HeInferenceService {
             conn.setDoOutput(true);
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(30_000);
-            conn.setReadTimeout(120_000);
+            conn.setReadTimeout(300_000);
             conn.setFixedLengthStreamingMode(bodyBytes.length);
 
             try (OutputStream os = conn.getOutputStream()) {

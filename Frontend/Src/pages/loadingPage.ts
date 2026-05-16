@@ -13,6 +13,7 @@
 import { state } from '../store/state';
 import { goTo } from '../router/index';
 import { generateKeys, serializeEvalKeys } from '../crypto/keygen';
+import { buildTenSEALContextBlobBase64 } from '../crypto/tensealContextBlob';
 import { encryptInput } from '../crypto/encrypt';
 import { decryptResult } from '../crypto/decrypt';
 import { analyzeHealth, ApiClientError, ERROR_MESSAGES } from '../services/api';
@@ -78,12 +79,16 @@ async function runPipeline(): Promise<void> {
     const { ciphertext } = encryptInput(state.input!, keySet);
     completeStep('encrypt');
 
-    // 3단계: 서버 전송 (실제 요청 중 upload 단계를 진행 중으로 표시)
-    const evalKeys = serializeEvalKeys(keySet);
+    // 3단계: TenSEAL context blob 조립 + 서버 전송
     markInProgress('upload');
+    const [evalKeys, tensealContextBlob] = await Promise.all([
+      Promise.resolve(serializeEvalKeys(keySet)),
+      buildTenSEALContextBlobBase64(keySet),
+    ]);
 
     const response = await analyzeHealth({
       ciphertext,
+      tensealContextBlob,
       evalKeys,
       heParams: {
         polyModulusDegree: HE_PARAMS.polyModulusDegree,

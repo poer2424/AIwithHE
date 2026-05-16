@@ -42,6 +42,33 @@ def _seal_to_tenseal_ckks_bytes(ctx: ts.Context, seal_bytes: bytes, size: int) -
     f3 = bytes([0x19]) + struct.pack('<d', scale)                         # field 3: scale (double LE)
     return f1 + f2 + f3
 
+def _maybe_decompress_zstd(data: bytes) -> bytes:
+    """node-seal ciphertext는 ComprModeType.zstd 프레임일 수 있음."""
+    if len(data) >= 4 and data[:4] == bytes([0x28, 0xB5, 0x2F, 0xFD]):
+        try:
+            import zstandard as zstd
+            return zstd.ZstdDecompressor().decompress(data)
+        except Exception as e:
+            raise HECiphertextError(f"INVALID_CIPHERTEXT: zstd 해제 실패 ({e})") from e
+    return data
+
+
+def _load_encrypted_vector(ctx: ts.Context, ciphertext_bytes: bytes, vector_size: int):
+    """TenSEAL serialize 우선, 실패 시 SEAL native(+zstd 해제) 래핑."""
+    try:
+        return ts.ckks_vector_from(ctx, ciphertext_bytes)
+    except Exception:
+        pass
+    seal_bytes = _maybe_decompress_zstd(ciphertext_bytes)
+    tenseal_ct_bytes = _seal_to_tenseal_ckks_bytes(ctx, seal_bytes, vector_size)
+    try:
+        return ts.ckks_vector_from(ctx, tenseal_ct_bytes)
+    except Exception as e:
+        raise HECiphertextError(
+            f"INVALID_CIPHERTEXT: 암호문을 CKKSVector로 복원할 수 없습니다 ({e})",
+        ) from e
+
+
 def _tenseal_ckks_to_seal_bytes(tenseal_bytes: bytes) -> bytes:
     """TenSEAL CKKSVector protobuf에서 SEAL 네이티브 암호문 바이트(field 2)를 추출."""
     offset = 0
@@ -119,9 +146,7 @@ class HEInferenceEngine:
             if not ctx.has_relin_keys():
                 raise HEParameterError("MISSING_EVAL_KEYS: Relin Keys 미보유 상태")
 
-            # node-seal SEAL 네이티브 바이트 → TenSEAL CKKSVector 형식으로 변환
-            tenseal_ct_bytes = _seal_to_tenseal_ckks_bytes(ctx, ciphertext_bytes, self._input_size)
-            enc_x = ts.ckks_vector_from(ctx, tenseal_ct_bytes)
+            enc_x = _load_encrypted_vector(ctx, ciphertext_bytes, self._input_size)
 
             # 2. Layer 1: 선형 변환
             hidden = enc_x.matmul(self.W1) + self.b1

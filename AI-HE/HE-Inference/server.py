@@ -68,8 +68,12 @@ class HeParamsDTO(BaseModel):
 
 class InferenceRequest(BaseModel):
     ciphertext: str
-    relinKeys: str = Field(validation_alias=AliasChoices("relinKeys", "relin_keys"))
-    galoisKeys: str = Field(validation_alias=AliasChoices("galoisKeys", "galois_keys"))
+    tensealContextBlob: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("tensealContextBlob", "tenseal_context_blob"),
+    )
+    relinKeys: str = Field(default="", validation_alias=AliasChoices("relinKeys", "relin_keys"))
+    galoisKeys: str = Field(default="", validation_alias=AliasChoices("galoisKeys", "galois_keys"))
     heParams: HeParamsDTO = Field(validation_alias=AliasChoices("heParams", "he_params"))
 
 
@@ -88,33 +92,33 @@ async def run_inference(req: InferenceRequest):
         )
 
     try:
-        # 1. Base64 디코딩
         ciphertext_bytes = base64.b64decode(req.ciphertext)
-        relin_bytes = base64.b64decode(req.relinKeys)
-        galois_bytes = base64.b64decode(req.galoisKeys)
 
-        # 2. heParams로 TenSEAL 컨텍스트 생성 (서버측 키 포함)
-        p = req.heParams
-        ctx = ts.context(
-            ts.SCHEME_TYPE.CKKS,
-            poly_modulus_degree=p.poly_modulus_degree,
-            coeff_mod_bit_sizes=p.coeff_mod_bit_sizes,
-        )
-        ctx.global_scale = p.scale
-        ctx.generate_relin_keys()
-        ctx.generate_galois_keys()
-        ctx.make_context_public()
-        ctx.auto_relin = True
-        ctx.auto_rescale = True
+        if req.tensealContextBlob:
+            context_bytes = base64.b64decode(req.tensealContextBlob)
+            if len(context_bytes) < 1024:
+                raise HEParameterError("INVALID_HE_PARAMS: tensealContextBlob 크기 비정상")
+            _validate_client_context(context_bytes)
+        else:
+            p = req.heParams
+            ctx = ts.context(
+                ts.SCHEME_TYPE.CKKS,
+                poly_modulus_degree=p.poly_modulus_degree,
+                coeff_mod_bit_sizes=p.coeff_mod_bit_sizes,
+            )
+            ctx.global_scale = p.scale
+            ctx.generate_relin_keys()
+            ctx.generate_galois_keys()
+            ctx.make_context_public()
+            ctx.auto_relin = True
+            ctx.auto_rescale = True
+            context_bytes = ctx.serialize(
+                save_public_key=True,
+                save_secret_key=False,
+                save_galois_keys=True,
+                save_relin_keys=True,
+            )
 
-        context_bytes = ctx.serialize(
-            save_public_key=True,
-            save_secret_key=False,
-            save_galois_keys=True,
-            save_relin_keys=True,
-        )
-
-        # 3. HE 추론 실행
         result_bytes = engine.forward(context_bytes, ciphertext_bytes, None, None)
 
         # 4. 결과 Base64 인코딩 후 반환
@@ -130,6 +134,20 @@ async def run_inference(req: InferenceRequest):
     except Exception as e:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail={"code": "HE_INFERENCE_FAILED", "message": str(e)})
+
+
+def _validate_client_context(context_bytes: bytes) -> None:
+    ctx = ts.context_from(context_bytes)
+    ctx.auto_relin = True
+    ctx.auto_rescale = True
+    if ctx.has_secret_key():
+        raise HEParameterError("INVALID_HE_PARAMS: SecretKey 포함 불가")
+    if not ctx.has_public_key():
+        raise HEParameterError("INVALID_HE_PARAMS: PublicKey 없음")
+    if not ctx.has_relin_keys():
+        raise HEParameterError("MISSING_EVAL_KEYS: RelinKeys 없음")
+    if not ctx.has_galois_keys():
+        raise HEParameterError("MISSING_EVAL_KEYS: GaloisKeys 없음")
 
 
 @app.get("/health")

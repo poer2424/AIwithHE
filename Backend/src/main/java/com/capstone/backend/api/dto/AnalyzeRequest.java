@@ -6,6 +6,7 @@ import java.util.List;
 
 public record AnalyzeRequest(
        @NotNull(message = "MISSING_CIPHERTEXT") String ciphertext,
+       String tensealContextBlob,
        @NotNull(message = "MISSING_EVAL_KEYS") EvalKeys evalKeys,
        @NotNull(message = "MISSING_HE_PARAM") HeParams heParams,
        @NotNull(message = "MISSING_METADATA") Metadata metadata

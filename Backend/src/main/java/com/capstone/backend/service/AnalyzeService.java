@@ -40,22 +40,40 @@ public class AnalyzeService {
 
         // 2. Base64 역직렬화
         byte[] cipherBytes = decodeBase64(request.ciphertext(), "ciphertext");
-        byte[] relinBytes = decodeBase64(request.evalKeys().relinKeys(), "relinKeys");
-        byte[] galoisBytes = decodeBase64(request.evalKeys().galoisKeys(), "galoisKeys");
+        AnalyzeRequest.HeParams src = request.heParams();
+        HeRequest.HeParams heParams = new HeRequest.HeParams(
+                src.polyModulusDegree(), src.coeffModulusBits(), src.scale());
 
-        log.info("검증/역직렬화 완료. Cipher: {}B, Relin: {}B, Galois: {}B",
-                cipherBytes.length, relinBytes.length, galoisBytes.length);
+        boolean useClientContext = request.tensealContextBlob() != null
+                && !request.tensealContextBlob().isBlank();
 
-        // 3. HE 추론 모듈 호출
+        final byte[] contextBlobBytes;
+        final byte[] relinBytes;
+        final byte[] galoisBytes;
+
+        if (useClientContext) {
+            contextBlobBytes = decodeBase64(request.tensealContextBlob(), "tensealContextBlob");
+            relinBytes = new byte[0];
+            galoisBytes = new byte[0];
+            log.info("클라이언트 TenSEAL context. Cipher: {}B, Context: {}B",
+                    cipherBytes.length, contextBlobBytes.length);
+        } else {
+            contextBlobBytes = null;
+            relinBytes = decodeBase64(request.evalKeys().relinKeys(), "relinKeys");
+            galoisBytes = decodeBase64(request.evalKeys().galoisKeys(), "galoisKeys");
+            log.info("레거시 EvalKeys. Cipher: {}B, Relin: {}B, Galois: {}B",
+                    cipherBytes.length, relinBytes.length, galoisBytes.length);
+        }
+
         byte[] resultCipherBytes;
         try {
-            AnalyzeRequest.HeParams src = request.heParams();
-            HeRequest.HeParams heParams = new HeRequest.HeParams(
-                    src.polyModulusDegree(), src.coeffModulusBits(), src.scale());
-
-            resultCipherBytes = CompletableFuture.supplyAsync(() ->
-                    heInferenceService.runInference(cipherBytes, relinBytes, galoisBytes, heParams)
-            ).orTimeout(60, TimeUnit.SECONDS).join();
+            resultCipherBytes = CompletableFuture.supplyAsync(() -> {
+                if (contextBlobBytes != null) {
+                    return heInferenceService.runInferenceWithClientContext(
+                            cipherBytes, contextBlobBytes, heParams);
+                }
+                return heInferenceService.runInference(cipherBytes, relinBytes, galoisBytes, heParams);
+            }).orTimeout(60, TimeUnit.SECONDS).join();
 
         } catch (CompletionException e) {
             Throwable cause = e.getCause();

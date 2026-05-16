@@ -51,7 +51,12 @@ function decryptSingleCiphertext(resultCiphertext: string, keySet: HEKeySet): An
   const { seal, context } = keySet;
 
   const resultCipher = new seal.Ciphertext();
-  resultCipher.loadFromBase64(context, resultCiphertext);
+  try {
+    const raw = base64ToBytes(resultCiphertext);
+    resultCipher.loadFromArray(context, raw);
+  } catch {
+    resultCipher.loadFromBase64(context, resultCiphertext);
+  }
 
   const decryptor = new seal.Decryptor(context, keySet.secretKey);
   const plainText = new seal.Plaintext();
@@ -79,7 +84,12 @@ function decryptPackedCiphertexts(cipherChunks: string[], keySet: HEKeySet): Ana
     const cipher = new seal.Ciphertext();
     const plain = new seal.Plaintext();
     try {
-      cipher.loadFromBase64(context, chunkBase64);
+      const rawChunk = base64ToBytes(chunkBase64);
+      try {
+        cipher.loadFromArray(context, rawChunk);
+      } catch {
+        cipher.loadFromBase64(context, chunkBase64);
+      }
       decryptor.decrypt(cipher, plain);
       const decoded = encoder.decodeFloat64(plain) as Float64Array;
       outputs.push(decoded[0] ?? 0);
