@@ -89,7 +89,8 @@ describe('mapSlotsToResult', () => {
     expect(result.muscleLoss).toBeCloseTo(0.5);
     expect(result.metabolicRisk).toBeCloseTo(0.7);
     expect(result.hydrationRisk).toBeCloseTo(0.2);
-    expect(result.overallScore).toBeCloseTo(0.8);
+    // 슬롯[4]=0.8 은 모델 위험 스코어 → 종합 건강 점수 1-0.8
+    expect(result.overallScore).toBeCloseTo(0.2);
   });
 
   it('RESULT_FIELD_ORDER의 모든 필드가 결과에 포함되어야 한다', () => {

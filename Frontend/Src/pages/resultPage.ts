@@ -15,6 +15,7 @@ import type { AnalysisResult } from '../types/inbody';
 import { scoreToGrade, GRADE_TABLE } from '../types/inbody';
 import { generateDailyRoutine } from '../utils/routineGenerator';
 import type { ScoredSupplement, TimeSlot } from '../utils/routineGenerator';
+import { riskScoreToDisplayPercent } from '../utils/displayScores';
 import {
   Chart,
   RadarController,
@@ -122,7 +123,7 @@ export function renderResultPage(): void {
             <div class="rp-gauge-list">
               ${RISK_KEYS.map(k => {
                 const risk   = result[k];
-                const p      = Math.round(risk * 100);
+                const p      = riskScoreToDisplayPercent(k, risk);
                 const isHigh = risk >= 0.7;
                 const fill   = isHigh ? '#EF4444' : '#60a5fa';
                 const meta   = RISK_META[k];
@@ -203,11 +204,16 @@ function renderRadarChart(result: AnalysisResult): void {
   const canvas = document.getElementById('radar-chart') as HTMLCanvasElement | null;
   if (!canvas) return;
 
-  // overallScore는 높을수록 좋으므로 레이더(위험도 축)에서 반전
-  const data = RADAR_KEYS.map(k =>
-    Math.round((k === 'overallScore' ? 1 - result[k] : result[k]) * 100),
-  );
+  // 위험 4축: 표시 스케일. 종합: mapSlotsToResult에서 이미 건강 점수로 변환됨 → 바깥일수록 양호.
+  const data = RADAR_KEYS.map((k) => {
+    if (k === 'overallScore') {
+      const s = Math.max(0, Math.min(1, result[k]));
+      return Math.round(s * 100);
+    }
+    return riskScoreToDisplayPercent(k, result[k]);
+  });
 
+  // 종합 건강 점수는 scoreToGrade(..., true)로 위험 등급 스케일에 맞춰 색 매핑
   const pointColors = RADAR_KEYS.map(k => {
     const grade = k === 'overallScore'
       ? scoreToGrade(result[k], true)
@@ -220,7 +226,7 @@ function renderRadarChart(result: AnalysisResult): void {
     data: {
       labels: RADAR_KEYS.map(k => RISK_META[k].short),
       datasets: [{
-        label: '위험도',
+        label: '지표',
         data,
         backgroundColor: 'rgba(96, 165, 250, 0.12)',
         borderColor:     'rgba(96, 165, 250, 0.85)',
@@ -264,7 +270,14 @@ function renderRadarChart(result: AnalysisResult): void {
           padding: 10,
           callbacks: {
             title: (items) => RISK_META[RADAR_KEYS[items[0].dataIndex]].label,
-            label: (ctx)   => ` 위험도 ${ctx.raw as number}%`,
+            label: (ctx) => {
+              const idx = ctx.dataIndex;
+              const k = RADAR_KEYS[idx];
+              const v = ctx.raw as number;
+              return k === 'overallScore'
+                ? ` 건강 점수 ${v}점 (높을수록 양호)`
+                : ` 위험도 ${v}%`;
+            },
           },
         },
         legend: { display: false },

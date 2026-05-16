@@ -165,11 +165,21 @@ function bytesToBase64(bytes: Uint8Array): string {
 /**
  * 복호화된 슬롯 배열을 AnalysisResult 객체로 매핑한다.
  * 값은 [0, 1] 범위로 클리핑한다 (CKKS 부동소수점 오차 방어).
+ *
+ * overallScore: 학습 타깃은 NHANES `health_risk_score` 정규화(값↑ = 위험↑).
+ * System-Design·UI는 종합 건강 점수(값↑ = 양호)이므로, 슬롯에 들어온 위험 스코어만 `1 - x` 로 변환한다.
+ * 슬롯이 비어 있으면(undefined) 보정하지 않고 0으로 둔다(불완전 복호화).
  */
 export function mapSlotsToResult(slots: number[]): AnalysisResult {
   const result = {} as AnalysisResult;
   RESULT_FIELD_ORDER.forEach((field, i) => {
-    result[field] = Math.max(0, Math.min(1, slots[i] ?? 0));
+    const raw = slots[i];
+    const hasSlot = raw !== undefined && raw !== null && !Number.isNaN(Number(raw));
+    let v = hasSlot ? Math.max(0, Math.min(1, Number(raw))) : 0;
+    if (field === 'overallScore' && hasSlot) {
+      v = 1 - v;
+    }
+    result[field] = v;
   });
   return result;
 }

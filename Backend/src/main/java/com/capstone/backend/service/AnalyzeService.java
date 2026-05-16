@@ -81,7 +81,8 @@ public class AnalyzeService {
                 // 60초 초과 시 504 Timeout 발생
                 throw new HeInferenceException(HttpStatus.GATEWAY_TIMEOUT, "HE_INFERENCE_TIMEOUT", "HE 추론 시간(60초)을 초과했습니다.");
             }
-            // 그 외 알 수 없는 모듈 뻗음 등은 500 에러 처리
+            // 실제 원인(HTTP 응답 본문, 연결 실패, TenSEAL 예외 등)은 메시지가 숨겨지므로 반드시 로깅
+            log.error("HE 추론 비동기 작업 실패 — 원인: {}", cause != null ? cause.getMessage() : e.getMessage(), cause != null ? cause : e);
             throw new HeInferenceException(HttpStatus.INTERNAL_SERVER_ERROR, "HE_INFERENCE_FAILED", "HE 모듈 내부 연산 중 오류가 발생했습니다.");
         }
 
