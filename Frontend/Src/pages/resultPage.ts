@@ -204,21 +204,21 @@ function renderRadarChart(result: AnalysisResult): void {
   const canvas = document.getElementById('radar-chart') as HTMLCanvasElement | null;
   if (!canvas) return;
 
-  // 위험 4축: 표시 스케일. 종합: mapSlotsToResult에서 이미 건강 점수로 변환됨 → 바깥일수록 양호.
+  // 레이더는 5축 모두 위험도 축(바깥 = 위험↑). 종합만 건강 점수 → 1 - 건강점수 로 변환.
   const data = RADAR_KEYS.map((k) => {
     if (k === 'overallScore') {
-      const s = Math.max(0, Math.min(1, result[k]));
-      return Math.round(s * 100);
+      const health = Math.max(0, Math.min(1, result[k]));
+      return Math.round((1 - health) * 100);
     }
     return riskScoreToDisplayPercent(k, result[k]);
   });
 
-  // 종합 건강 점수는 scoreToGrade(..., true)로 위험 등급 스케일에 맞춰 색 매핑
-  const pointColors = RADAR_KEYS.map(k => {
-    const grade = k === 'overallScore'
-      ? scoreToGrade(result[k], true)
-      : scoreToGrade(result[k]);
-    return GRADE_TABLE[grade - 1].color;
+  const pointColors = RADAR_KEYS.map((k) => {
+    const risk01 =
+      k === 'overallScore'
+        ? 1 - Math.max(0, Math.min(1, result[k]))
+        : result[k];
+    return GRADE_TABLE[scoreToGrade(risk01) - 1].color;
   });
 
   new Chart(canvas, {
@@ -274,9 +274,11 @@ function renderRadarChart(result: AnalysisResult): void {
               const idx = ctx.dataIndex;
               const k = RADAR_KEYS[idx];
               const v = ctx.raw as number;
-              return k === 'overallScore'
-                ? ` 건강 점수 ${v}점 (높을수록 양호)`
-                : ` 위험도 ${v}%`;
+              if (k === 'overallScore') {
+                const health = Math.round(result.overallScore * 100);
+                return ` 종합 위험도 ${v}% (건강 점수 ${health}점)`;
+              }
+              return ` 위험도 ${v}%`;
             },
           },
         },
