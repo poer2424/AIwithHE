@@ -80,9 +80,8 @@ export function scoreToGrade(score: number, invert = false): RiskGrade {
 // API 요청/응답 타입 (System-Design.md § 2 기준)
 export interface AnalyzeRequest {
   ciphertext: string;
-  /** TenSEAL context_from blob (Base64). 클라이언트 키로 추론 시 필수 */
-  tensealContextBlob?: string;
   evalKeys: {
+    publicKey: string;
     relinKeys: string;
     galoisKeys: string;
   };

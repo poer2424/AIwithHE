@@ -8,10 +8,10 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record HeRequest(
         String ciphertext,
+        String publicKey,
         String relinKeys,
         String galoisKeys,
-        HeParams heParams,
-        @JsonProperty("tensealContextBlob") String tensealContextBlob
+        HeParams heParams
 ) {
     public record HeParams(
             @JsonProperty("poly_modulus_degree") int polyModulusDegree,

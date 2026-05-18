@@ -2,7 +2,7 @@ import numpy as np
 import tenseal as ts
 import os
 
-from he_core import HEInferenceEngine
+from he_core import HEInferenceEngine, _seal_to_tenseal_ckks_bytes
 
 def calculate_cosine_similarity(v1, v2):
     dot_product = np.dot(v1, v2)
@@ -83,10 +83,38 @@ def run_batch_error_analysis():
         plaintext_output = np.dot(h_sq, W2_plain) + b2_plain
 
         # --- 암호문 추론 ---
-        enc_x = ts.ckks_vector(context, input_vector)
-        ciphertext_bytes = enc_x.serialize()
+        # node-seal처럼 8개 값을 n_slots=8192에 타일(반복)하여 암호화
+        # (0 패딩 대신 타일링: TenSEAL matmul 회전 연산 호환성 필수)
+        n_slots = 16384 // 2  # polyModulusDegree / 2 = 8192
+        tiled_vector = [input_vector[i % len(input_vector)] for i in range(n_slots)]
+        enc_x = ts.ckks_vector(context, tiled_vector)
+        # TenSEAL proto에서 raw SEAL bytes 추출 → engine.forward에 전달
+        proto_bytes = enc_x.serialize()
+        # field 2 (raw SEAL ciphertext bytes) 추출
+        offset = 0
+        ciphertext_bytes = None
+        while offset < len(proto_bytes):
+            tag_byte = proto_bytes[offset]; offset += 1
+            wt = tag_byte & 0x07; fn = tag_byte >> 3
+            if wt == 2:
+                length = 0; shift = 0
+                while True:
+                    b = proto_bytes[offset]; offset += 1
+                    length |= (b & 0x7F) << shift; shift += 7
+                    if not (b & 0x80): break
+                chunk = proto_bytes[offset:offset + length]; offset += length
+                if fn == 2:
+                    ciphertext_bytes = chunk; break
+            elif wt == 0:
+                while proto_bytes[offset] & 0x80: offset += 1
+                offset += 1
+            elif wt == 1:
+                offset += 8
         
-        # Bypass 규격으로 직렬화된 데이터 수신 (순수 바이너리)
+        if ciphertext_bytes is None:
+            print(f"  [!] 경고: proto field2 추출 실패, 샘플 {i} 건너뜀")
+            continue
+        
         enc_output_bytes = engine.forward(context_bytes, ciphertext_bytes)
         
         # [핵심 수정] Pickle 대신 프론트엔드와 동일한 방식의 바이너리 언패킹 수행
@@ -102,8 +130,9 @@ def run_batch_error_analysis():
             cipher_bytes = enc_output_bytes[offset:offset+length]
             offset += length
             
-            # 3. 추출한 바이트를 암호문 객체로 복원 후 복호화
-            enc_val = ts.ckks_vector_from(context, cipher_bytes)
+            # 3. raw SEAL bytes → TenSEAL CKKSVectorProto re-wrap → 복호화
+            wrapped = _seal_to_tenseal_ckks_bytes(context, cipher_bytes, 1)
+            enc_val = ts.ckks_vector_from(context, wrapped)
             
             # (중요) v2.0 엔진에서 서버가 b2를 이미 더했으므로 여기서는 추가로 더하지 않음!
             dec_val = enc_val.decrypt()[0]

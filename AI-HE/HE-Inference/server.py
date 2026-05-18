@@ -7,6 +7,12 @@
 실행 방법:
   cd AI-HE/HE-Inference
   uvicorn server:app --host 0.0.0.0 --port 8001
+
+프라이버시 보장 원칙:
+  - 서버는 SecretKey를 생성·보유하지 않는다.
+  - 클라이언트가 생성한 RelinKeys / GaloisKeys(eval keys)를
+    TenSEAL context 에 직접 주입하여 추론한다.
+  - 결과 암호문은 클라이언트의 SecretKey로만 복호화 가능하다.
 """
 from __future__ import annotations
 
@@ -27,9 +33,10 @@ from he_core import (
     HECiphertextError,
     HEModelError,
     HEInferenceError,
+    extract_parms_and_meta,
+    build_tenseal_context_bytes,
 )
 
-# 가중치 파일 경로: 환경변수 > 기본값(Training/checkpoints/weights.npz)
 WEIGHTS_PATH = os.environ.get(
     "HE_WEIGHTS_PATH",
     str(Path(__file__).parent.parent / "Training" / "checkpoints" / "weights.npz"),
@@ -51,7 +58,7 @@ async def lifespan(app: FastAPI):
     engine = None
 
 
-app = FastAPI(title="HE Inference Server", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="HE Inference Server", version="2.0.0", lifespan=lifespan)
 
 
 # ── 요청 / 응답 스키마 ─────────────────────────────────────────────────────────
@@ -68,17 +75,50 @@ class HeParamsDTO(BaseModel):
 
 class InferenceRequest(BaseModel):
     ciphertext: str
-    tensealContextBlob: str | None = Field(
-        default=None,
-        validation_alias=AliasChoices("tensealContextBlob", "tenseal_context_blob"),
-    )
-    relinKeys: str = Field(default="", validation_alias=AliasChoices("relinKeys", "relin_keys"))
-    galoisKeys: str = Field(default="", validation_alias=AliasChoices("galoisKeys", "galois_keys"))
+    relinKeys: str  = Field(validation_alias=AliasChoices("relinKeys",  "relin_keys"))
+    galoisKeys: str = Field(validation_alias=AliasChoices("galoisKeys", "galois_keys"))
+    publicKey: str  = Field(validation_alias=AliasChoices("publicKey",  "public_key"))
     heParams: HeParamsDTO = Field(validation_alias=AliasChoices("heParams", "he_params"))
 
 
 class InferenceResponse(BaseModel):
     resultCiphertext: str  # Base64 (4-byte 길이 프리픽스 패킹된 5개 SEAL 암호문)
+
+
+# ── 파라미터 캐시 (동일 파라미터 반복 직렬화 방지) ────────────────────────────
+
+_parms_cache: dict[tuple, tuple[bytes, int]] = {}
+
+def _get_parms_and_meta(poly_degree: int, coeff_bits: tuple[int, ...], scale: float):
+    """
+    heParams 에 해당하는 SEAL EncryptionParameters bytes와 scheme 메타 varint를
+    캐시에서 반환하거나 새로 생성한다.
+
+    Note: 서버는 이 context를 키 생성 없이 serialize 한 뒤 parms만 추출한다.
+          SecretKey / PublicKey / eval keys 는 일절 생성하지 않는다.
+    """
+    cache_key = (poly_degree, coeff_bits, scale)
+    if cache_key in _parms_cache:
+        return _parms_cache[cache_key]
+
+    ctx = ts.context(
+        ts.SCHEME_TYPE.CKKS,
+        poly_modulus_degree=poly_degree,
+        coeff_mod_bit_sizes=list(coeff_bits),
+    )
+    ctx.global_scale = scale
+
+    raw = ctx.serialize(
+        save_secret_key=False,
+        save_public_key=False,
+        save_relin_keys=False,
+        save_galois_keys=False,
+    )
+    parms_bytes, meta_varint = extract_parms_and_meta(raw)
+
+    result = (parms_bytes, meta_varint)
+    _parms_cache[cache_key] = result
+    return result
 
 
 # ── 엔드포인트 ─────────────────────────────────────────────────────────────────
@@ -92,36 +132,37 @@ async def run_inference(req: InferenceRequest):
         )
 
     try:
-        ciphertext_bytes = base64.b64decode(req.ciphertext)
+        # 1. Base64 디코딩
+        ciphertext_bytes  = base64.b64decode(req.ciphertext)
+        relin_bytes       = base64.b64decode(req.relinKeys)
+        galois_bytes      = base64.b64decode(req.galoisKeys)
+        pub_key_bytes     = base64.b64decode(req.publicKey)
 
-        if req.tensealContextBlob:
-            context_bytes = base64.b64decode(req.tensealContextBlob)
-            if len(context_bytes) < 1024:
-                raise HEParameterError("INVALID_HE_PARAMS: tensealContextBlob 크기 비정상")
-            _validate_client_context(context_bytes)
-        else:
-            p = req.heParams
-            ctx = ts.context(
-                ts.SCHEME_TYPE.CKKS,
-                poly_modulus_degree=p.poly_modulus_degree,
-                coeff_mod_bit_sizes=p.coeff_mod_bit_sizes,
-            )
-            ctx.global_scale = p.scale
-            ctx.generate_relin_keys()
-            ctx.generate_galois_keys()
-            ctx.make_context_public()
-            ctx.auto_relin = True
-            ctx.auto_rescale = True
-            context_bytes = ctx.serialize(
-                save_public_key=True,
-                save_secret_key=False,
-                save_galois_keys=True,
-                save_relin_keys=True,
-            )
+        p = req.heParams
 
-        result_bytes = engine.forward(context_bytes, ciphertext_bytes, None, None)
+        # 2. SEAL EncryptionParameters 추출 (키 없이, 캐시 활용)
+        parms_bytes, meta_varint = _get_parms_and_meta(
+            p.poly_modulus_degree,
+            tuple(p.coeff_mod_bit_sizes),
+            p.scale,
+        )
 
-        # 4. 결과 Base64 인코딩 후 반환
+        # 3. 클라이언트 eval keys + 공개키로 TenSEAL context 조립
+        #    서버는 SK를 생성하지 않는다. PK는 공개 정보이므로 포함해도 무방하며
+        #    TenSEAL matmul 등 내부 암호화 연산에 필요하다.
+        context_bytes = build_tenseal_context_bytes(
+            parms_bytes   = parms_bytes,
+            meta_varint   = meta_varint,
+            relin_bytes   = relin_bytes,
+            galois_bytes  = galois_bytes,
+            global_scale  = p.scale,
+            pub_key_bytes = pub_key_bytes,
+        )
+
+        # 4. HE 추론 실행
+        result_bytes = engine.forward(context_bytes, ciphertext_bytes)
+
+        # 5. 결과 Base64 인코딩 후 반환
         return InferenceResponse(resultCiphertext=base64.b64encode(result_bytes).decode())
 
     except HEParameterError as e:
@@ -134,20 +175,6 @@ async def run_inference(req: InferenceRequest):
     except Exception as e:
         traceback.print_exc()
         raise HTTPException(status_code=500, detail={"code": "HE_INFERENCE_FAILED", "message": str(e)})
-
-
-def _validate_client_context(context_bytes: bytes) -> None:
-    ctx = ts.context_from(context_bytes)
-    ctx.auto_relin = True
-    ctx.auto_rescale = True
-    if ctx.has_secret_key():
-        raise HEParameterError("INVALID_HE_PARAMS: SecretKey 포함 불가")
-    if not ctx.has_public_key():
-        raise HEParameterError("INVALID_HE_PARAMS: PublicKey 없음")
-    if not ctx.has_relin_keys():
-        raise HEParameterError("MISSING_EVAL_KEYS: RelinKeys 없음")
-    if not ctx.has_galois_keys():
-        raise HEParameterError("MISSING_EVAL_KEYS: GaloisKeys 없음")
 
 
 @app.get("/health")

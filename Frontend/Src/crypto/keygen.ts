@@ -26,6 +26,7 @@ export interface HEKeySet {
 }
 
 export interface SerializedEvalKeys {
+  publicKey: string;   // Base64 (zstd 압축) — 공개 키, SK 역산 불가
   relinKeys: string;   // Base64 (zstd 압축)
   galoisKeys: string;  // Base64 (zstd 압축)
 }
@@ -58,6 +59,7 @@ export async function generateKeys(): Promise<HEKeySet> {
 export function serializeEvalKeys(keySet: HEKeySet): SerializedEvalKeys {
   const comprMode = keySet.seal.ComprModeType.zstd;
   return {
+    publicKey:  keySet.publicKey.saveToBase64(comprMode),
     relinKeys:  keySet.relinKeys.saveToBase64(comprMode),
     galoisKeys: keySet.galoisKeys.saveToBase64(comprMode),
   };

@@ -59,27 +59,18 @@ public class HeInferenceService {
         return "dummy_encrypted_result_bytes".getBytes();
     }
 
-    public byte[] runInferenceWithClientContext(
-            byte[] cipherBytes, byte[] contextBlobBytes, HeRequest.HeParams heParams) {
-        log.info("HE 추론 (클라이언트 context), context={}B", contextBlobBytes.length);
+    public byte[] runInference(
+            byte[] cipherBytes, byte[] pubKeyBytes,
+            byte[] relinBytes, byte[] galoisBytes,
+            HeRequest.HeParams heParams) {
+        log.info("HE 추론: Cipher={}B PK={}B Relin={}B Galois={}B",
+                cipherBytes.length, pubKeyBytes.length, relinBytes.length, galoisBytes.length);
         HeRequest body = new HeRequest(
                 Base64.getEncoder().encodeToString(cipherBytes),
-                "",
-                "",
-                heParams,
-                Base64.getEncoder().encodeToString(contextBlobBytes)
-        );
-        return sendInferenceRequest(body);
-    }
-
-    public byte[] runInference(byte[] cipherBytes, byte[] relinBytes, byte[] galoisBytes, HeRequest.HeParams heParams) {
-        log.info("HE 추론 (레거시 EvalKeys)");
-        HeRequest body = new HeRequest(
-                Base64.getEncoder().encodeToString(cipherBytes),
+                Base64.getEncoder().encodeToString(pubKeyBytes),
                 Base64.getEncoder().encodeToString(relinBytes),
                 Base64.getEncoder().encodeToString(galoisBytes),
-                heParams,
-                null
+                heParams
         );
         return sendInferenceRequest(body);
     }

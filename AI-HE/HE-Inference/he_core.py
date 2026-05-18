@@ -10,10 +10,7 @@ class HEModelError(Exception): pass
 class HEInferenceError(RuntimeError): pass
 
 
-# ── SEAL ↔ TenSEAL 직렬화 변환 ───────────────────────────────────────────────
-# node-seal(MS SEAL JS)은 SEAL 네이티브 바이너리를 생성하고,
-# TenSEAL은 내부적으로 SEAL 바이너리를 CKKSVectorProto(protobuf)로 래핑합니다.
-# CKKSVectorProto schema: field1=size(uint64), field2=scale(double), field3=ciphertext(bytes)
+# ── Protobuf 헬퍼 ─────────────────────────────────────────────────────────────
 
 def _encode_varint(value: int) -> bytes:
     result = b''
@@ -33,41 +30,124 @@ def _decode_varint(data: bytes, offset: int):
             break
     return result, offset
 
+def _parse_proto(data: bytes) -> dict:
+    """protobuf 메시지를 {field_num: (type, scalar_val, bytes_payload)} 딕셔너리로 파싱."""
+    offset = 0
+    fields = {}
+    while offset < len(data):
+        tag, offset = _decode_varint(data, offset)
+        fn = tag >> 3
+        wt = tag & 0x07
+        if wt == 0:
+            val, offset = _decode_varint(data, offset)
+            fields[fn] = ('varint', val, None)
+        elif wt == 1:
+            val = struct.unpack_from('<d', data, offset)[0]
+            offset += 8
+            fields[fn] = ('double', val, None)
+        elif wt == 2:
+            length, offset = _decode_varint(data, offset)
+            payload = data[offset:offset + length]
+            offset += length
+            fields[fn] = ('bytes', length, payload)
+        else:
+            break
+    return fields
+
+def _pb_bytes(field_num: int, data: bytes) -> bytes:
+    """protobuf bytes 필드 인코딩 (wire type 2)."""
+    tag = bytes([(field_num << 3) | 2])
+    return tag + _encode_varint(len(data)) + data
+
+def _pb_varint(field_num: int, value: int) -> bytes:
+    """protobuf varint 필드 인코딩 (wire type 0)."""
+    tag = bytes([field_num << 3])
+    return tag + _encode_varint(value)
+
+def _pb_double(field_num: int, value: float) -> bytes:
+    """protobuf double 필드 인코딩 (wire type 1)."""
+    tag = bytes([(field_num << 3) | 1])
+    return tag + struct.pack('<d', value)
+
+
+# ── TenSEAL Context 조립 ──────────────────────────────────────────────────────
+#
+# TenSEAL context serialize() 결과 구조 (protobuf):
+#   Outer field 1 (bytes): SEAL EncryptionParameters (SEAL 4.x 네이티브 직렬화)
+#   Outer field 2 (bytes): Inner blob
+#     Inner field 2 (varint): scheme 메타 상수 (CKKS=7)
+#     Inner field 3 (double): global_scale
+#     Inner field 4 (bytes): relin_keys  (SEAL 4.x 네이티브, zstd 압축)
+#     Inner field 5 (bytes): galois_keys (SEAL 4.x 네이티브, zstd 압축)
+#
+# node-seal 7.x 도 동일한 MS SEAL 4.x 직렬화 형식을 사용하므로
+# saveToBase64(ComprModeType.zstd) 결과를 base64 디코딩한 bytes를
+# 그대로 inner field 4/5 로 사용할 수 있다.
+
+def extract_parms_and_meta(tenseal_ctx_bytes: bytes):
+    """
+    TenSEAL context bytes에서 SEAL EncryptionParameters bytes와
+    scheme 메타 varint를 추출한다.
+
+    Returns
+    -------
+    parms_bytes : bytes  — SEAL EncryptionParameters 직렬화
+    meta_varint : int    — scheme 메타 상수 (Inner field 2 값, 일반적으로 7)
+    """
+    outer = _parse_proto(tenseal_ctx_bytes)
+    if 1 not in outer or 2 not in outer:
+        raise HEParameterError("INVALID_HE_PARAMS: TenSEAL context 구조 오류 (field 1/2 누락)")
+    parms_bytes = outer[1][2]
+    inner_blob  = outer[2][2]
+    inner = _parse_proto(inner_blob)
+    if 2 not in inner:
+        raise HEParameterError("INVALID_HE_PARAMS: TenSEAL context 구조 오류 (inner field 2 누락)")
+    meta_varint = inner[2][1]
+    return parms_bytes, meta_varint
+
+
+def build_tenseal_context_bytes(
+    parms_bytes:  bytes,
+    meta_varint:  int,
+    relin_bytes:  bytes,
+    galois_bytes: bytes,
+    global_scale: float,
+    pub_key_bytes: bytes | None = None,
+) -> bytes:
+    """
+    클라이언트의 eval keys (relin / galois) 를 포함하는
+    TenSEAL context protobuf bytes를 조립한다.
+
+    node-seal saveToBase64(ComprModeType.zstd) → base64 디코딩한 bytes를
+    relin_bytes / galois_bytes / pub_key_bytes 로 전달하면 된다.
+
+    pub_key_bytes: PublicKey bytes (SEAL 네이티브). TenSEAL matmul 등
+                  내부 암호화가 필요한 연산에 필수.
+                  PK는 공개 정보이므로 전송해도 프라이버시에 문제 없음.
+    """
+    inner = b""
+    if pub_key_bytes:
+        inner += _pb_bytes(1, pub_key_bytes)   # field 1: public_key
+    inner += _pb_varint(2, meta_varint)         # field 2: meta (CKKS=7)
+    inner += _pb_double(3, global_scale)        # field 3: scale
+    inner += _pb_bytes(4, relin_bytes)          # field 4: relin_keys
+    inner += _pb_bytes(5, galois_bytes)         # field 5: galois_keys
+    return _pb_bytes(1, parms_bytes) + _pb_bytes(2, inner)
+
+
+# ── SEAL ↔ TenSEAL 암호문 직렬화 변환 ───────────────────────────────────────
+# node-seal(MS SEAL JS)은 SEAL 네이티브 바이너리를 생성하고,
+# TenSEAL은 내부적으로 SEAL 바이너리를 CKKSVectorProto(protobuf)로 래핑합니다.
+# CKKSVectorProto schema: field1=size(varint-wrapped), field2=ciphertext(bytes), field3=scale(double)
+
 def _seal_to_tenseal_ckks_bytes(ctx: ts.Context, seal_bytes: bytes, size: int) -> bytes:
     """SEAL 네이티브 암호문 바이트를 TenSEAL CKKSVector protobuf 형식으로 래핑."""
     scale = ctx.global_scale
     size_varint = _encode_varint(size)
-    f1 = bytes([0x0a]) + _encode_varint(len(size_varint)) + size_varint  # field 1: size (bytes-wrapped varint)
-    f2 = bytes([0x12]) + _encode_varint(len(seal_bytes)) + seal_bytes    # field 2: ciphertext (bytes)
-    f3 = bytes([0x19]) + struct.pack('<d', scale)                         # field 3: scale (double LE)
+    f1 = bytes([0x0a]) + _encode_varint(len(size_varint)) + size_varint  # field 1: size
+    f2 = bytes([0x12]) + _encode_varint(len(seal_bytes)) + seal_bytes    # field 2: ciphertext
+    f3 = bytes([0x19]) + struct.pack('<d', scale)                         # field 3: scale
     return f1 + f2 + f3
-
-def _maybe_decompress_zstd(data: bytes) -> bytes:
-    """node-seal ciphertext는 ComprModeType.zstd 프레임일 수 있음."""
-    if len(data) >= 4 and data[:4] == bytes([0x28, 0xB5, 0x2F, 0xFD]):
-        try:
-            import zstandard as zstd
-            return zstd.ZstdDecompressor().decompress(data)
-        except Exception as e:
-            raise HECiphertextError(f"INVALID_CIPHERTEXT: zstd 해제 실패 ({e})") from e
-    return data
-
-
-def _load_encrypted_vector(ctx: ts.Context, ciphertext_bytes: bytes, vector_size: int):
-    """TenSEAL serialize 우선, 실패 시 SEAL native(+zstd 해제) 래핑."""
-    try:
-        return ts.ckks_vector_from(ctx, ciphertext_bytes)
-    except Exception:
-        pass
-    seal_bytes = _maybe_decompress_zstd(ciphertext_bytes)
-    tenseal_ct_bytes = _seal_to_tenseal_ckks_bytes(ctx, seal_bytes, vector_size)
-    try:
-        return ts.ckks_vector_from(ctx, tenseal_ct_bytes)
-    except Exception as e:
-        raise HECiphertextError(
-            f"INVALID_CIPHERTEXT: 암호문을 CKKSVector로 복원할 수 없습니다 ({e})",
-        ) from e
-
 
 def _tenseal_ckks_to_seal_bytes(tenseal_bytes: bytes) -> bytes:
     """TenSEAL CKKSVector protobuf에서 SEAL 네이티브 암호문 바이트(field 2)를 추출."""
@@ -90,6 +170,8 @@ def _tenseal_ckks_to_seal_bytes(tenseal_bytes: bytes) -> bytes:
             break
     raise HECiphertextError("INVALID_CIPHERTEXT: TenSEAL 직렬화에서 ciphertext 필드를 찾을 수 없습니다.")
 
+
+# ── HE 추론 엔진 ──────────────────────────────────────────────────────────────
 
 class HEInferenceEngine:
     EXPECTED_SCALE = 2**40
@@ -117,7 +199,6 @@ class HEInferenceEngine:
             self.W2_cols = [W2_raw[:, i].tolist() for i in range(5)]
             self.b2 = data['b2'].tolist()
 
-            # 입력 벡터 크기 = W1의 행 수 (TenSEAL matmul 시 size 필드에 사용)
             self._input_size = len(self.W1)
 
         except HEModelError:
@@ -126,7 +207,7 @@ class HEInferenceEngine:
             raise HEModelError(f"MODEL_LOAD_FAILED: {str(e)}") from e
 
     def forward(self, context_bytes: bytes, ciphertext_bytes: bytes,
-                relin_bytes: bytes = None, galois_bytes: bytes = None) -> bytes:  # relin/galois unused, kept for compat
+                relin_bytes: bytes = None, galois_bytes: bytes = None) -> bytes:
         """다층 신경망 암호문 순전파 (Input -> Linear -> Square -> Dot Bypass -> Output)"""
         if not context_bytes:
             raise HEParameterError("INVALID_HE_PARAMS: context_bytes 누락")
@@ -134,7 +215,6 @@ class HEInferenceEngine:
             raise HECiphertextError("INVALID_CIPHERTEXT: ciphertext_bytes 누락")
 
         try:
-            # 1. HE 컨텍스트 복원 (relin/galois 키 포함)
             ctx = ts.context_from(context_bytes)
             ctx.auto_relin = True
             ctx.auto_rescale = True
@@ -146,22 +226,17 @@ class HEInferenceEngine:
             if not ctx.has_relin_keys():
                 raise HEParameterError("MISSING_EVAL_KEYS: Relin Keys 미보유 상태")
 
-            enc_x = _load_encrypted_vector(ctx, ciphertext_bytes, self._input_size)
+            tenseal_ct_bytes = _seal_to_tenseal_ckks_bytes(ctx, ciphertext_bytes, self._input_size)
+            enc_x = ts.ckks_vector_from(ctx, tenseal_ct_bytes)
 
-            # 2. Layer 1: 선형 변환
             hidden = enc_x.matmul(self.W1) + self.b1
-
-            # Activation: 제곱 근사
             hidden_sq = hidden.square()
 
-            # Layer 3: Bypass 병렬 내적 (5개 스칼라 암호문 독립 추출)
             output_list = []
             for i, col in enumerate(self.W2_cols):
                 enc_dot = hidden_sq.dot(col) + self.b2[i]
-                # TenSEAL protobuf → SEAL 네이티브 바이트 추출 (node-seal 복호화 호환)
                 output_list.append(_tenseal_ckks_to_seal_bytes(enc_dot.serialize()))
 
-            # 3. 바이너리 패킹 (4-byte big-endian 길이 프리픽스)
             packed_payload = b""
             for b_data in output_list:
                 packed_payload += len(b_data).to_bytes(4, byteorder='big')
