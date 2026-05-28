@@ -4,6 +4,7 @@
  * 인바디 수치 입력 페이지
  *
  * - 키 + 체중 입력 시 BMI 자동 계산 (몸무게 / (키/100)²)
+ * - 체지방량 + 체중 입력 시 체지방률 자동 계산 (체지방량 / 체중 × 100)
  * - 키, 체중, 나이, 성별 입력 시 BMR 예상치를 Mifflin-St Jeor 공식으로 산출
  *   → "예상 BMR: 1650 kcal 사용하기" 칩 클릭 시 필드 자동 채움
  */
@@ -12,22 +13,12 @@ import { state } from '../store/state';
 import { goTo }  from '../router/index';
 import type { InbodyInput } from '../types/inbody';
 import { validateInbodyInput } from '../utils/validation';
-
-// ── 계산 공식 ─────────────────────────────────────────────────────────────────
-
-function calcBMI(h: number, w: number): number {
-  return w / Math.pow(h / 100, 2);
-}
-
-/**
- * Mifflin-St Jeor 공식
- *  남 : 10W + 6.25H − 5A + 5
- *  여 : 10W + 6.25H − 5A − 161
- */
-function calcBMR(h: number, w: number, age: number, gender: 'male' | 'female'): number {
-  const base = 10 * w + 6.25 * h - 5 * age;
-  return Math.round(gender === 'male' ? base + 5 : base - 161);
-}
+import {
+  calcBMI,
+  calcBMR,
+  calcBodyFatPercentage,
+  type Gender,
+} from '../utils/inbodyCalculations';
 
 // ── 렌더링 ────────────────────────────────────────────────────────────────────
 
@@ -89,13 +80,16 @@ export function renderInputPage(): void {
 
           <div class="ip-form-group">
             <label class="ip-label">체지방량 (kg)</label>
-            <input class="ip-input" type="number" name="bodyFatMass"
+            <input class="ip-input" type="number" name="bodyFatMass" id="f-bfm"
                    placeholder="예: 15" step="0.1" required />
           </div>
 
           <div class="ip-form-group">
-            <label class="ip-label">체지방률 (%)</label>
-            <input class="ip-input" type="number" name="bodyFatPercentage"
+            <label class="ip-label">
+              체지방률 (%)
+              <span class="ip-auto-tag" id="bfp-auto-tag" style="display:none">⚡ 자동</span>
+            </label>
+            <input class="ip-input" type="number" name="bodyFatPercentage" id="f-bfp"
                    placeholder="예: 22" step="0.1" required />
           </div>
 
@@ -138,14 +132,17 @@ export function renderInputPage(): void {
 function setupForm(): void {
   const heightEl = document.getElementById('f-height')   as HTMLInputElement;
   const weightEl = document.getElementById('f-weight')   as HTMLInputElement;
+  const bfmEl    = document.getElementById('f-bfm')      as HTMLInputElement;
+  const bfpEl    = document.getElementById('f-bfp')      as HTMLInputElement;
   const bmiEl    = document.getElementById('f-bmi')      as HTMLInputElement;
   const bmrEl    = document.getElementById('f-bmr')      as HTMLInputElement;
   const ageEl    = document.getElementById('helper-age') as HTMLInputElement;
   const bmiTag   = document.getElementById('bmi-auto-tag')!;
+  const bfpTag   = document.getElementById('bfp-auto-tag')!;
   const bmrHint  = document.getElementById('bmr-hint')!;
 
-  const getGender = (): 'male' | 'female' =>
-    (document.querySelector<HTMLInputElement>('input[name="gender"]:checked')?.value ?? 'male') as 'male' | 'female';
+  const getGender = (): Gender =>
+    (document.querySelector<HTMLInputElement>('input[name="gender"]:checked')?.value ?? 'male') as Gender;
 
   // BMI 자동 계산
   const updateBMI = () => {
@@ -155,6 +152,17 @@ function setupForm(): void {
       bmiEl.value = calcBMI(h, w).toFixed(1);
       bmiEl.classList.add('ip-input-auto');
       bmiTag.style.display = 'inline';
+    }
+  };
+
+  // 체지방률 자동 계산 (체지방량 / 체중 × 100)
+  const updateBFP = () => {
+    const w = parseFloat(weightEl.value);
+    const f = parseFloat(bfmEl.value);
+    if (w > 0 && f > 0) {
+      bfpEl.value = calcBodyFatPercentage(f, w).toFixed(1);
+      bfpEl.classList.add('ip-input-auto');
+      bfpTag.style.display = 'inline';
     }
   };
 
@@ -174,7 +182,9 @@ function setupForm(): void {
   };
 
   heightEl.addEventListener('input', () => { updateBMI(); updateBMR(); });
-  weightEl.addEventListener('input', () => { updateBMI(); updateBMR(); });
+  weightEl.addEventListener('input', () => { updateBMI(); updateBFP(); updateBMR(); });
+  bfmEl.addEventListener('input', updateBFP);
+
   ageEl.addEventListener('input', updateBMR);
   document.querySelectorAll('input[name="gender"]').forEach(r =>
     r.addEventListener('change', updateBMR),
@@ -188,10 +198,14 @@ function setupForm(): void {
     }
   });
 
-  // BMI 수동 수정 시 자동 계산 표시 해제
+  // BMI / 체지방률 수동 수정 시 자동 계산 표시 해제
   bmiEl.addEventListener('input', () => {
     bmiEl.classList.remove('ip-input-auto');
     bmiTag.style.display = 'none';
+  });
+  bfpEl.addEventListener('input', () => {
+    bfpEl.classList.remove('ip-input-auto');
+    bfpTag.style.display = 'none';
   });
 
   const form = document.getElementById('inbody-form') as HTMLFormElement;

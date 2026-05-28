@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { riskScoreToDisplayPercent } from '../Src/utils/displayScores';
+import {
+  isRiskHighByDisplayPercent,
+  riskScoreToDisplayPercent,
+} from '../Src/utils/displayScores';
 
 describe('riskScoreToDisplayPercent', () => {
   it('비만: 전 구간 선형', () => {
@@ -25,5 +28,12 @@ describe('riskScoreToDisplayPercent', () => {
     expect(riskScoreToDisplayPercent('hydrationRisk', 0)).toBe(0);
     expect(riskScoreToDisplayPercent('hydrationRisk', 0.425)).toBe(50);
     expect(riskScoreToDisplayPercent('hydrationRisk', 0.85)).toBe(100);
+  });
+
+  it('표시 70% 미만이면 위험 아님, 70% 이상이면 위험', () => {
+    expect(isRiskHighByDisplayPercent('obesityRisk', 0.69)).toBe(false);
+    expect(isRiskHighByDisplayPercent('obesityRisk', 0.7)).toBe(true);
+    expect(isRiskHighByDisplayPercent('metabolicRisk', 0.48)).toBe(false);
+    expect(isRiskHighByDisplayPercent('metabolicRisk', 0.552)).toBe(true);
   });
 });

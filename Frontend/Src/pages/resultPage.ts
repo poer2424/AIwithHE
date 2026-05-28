@@ -15,7 +15,10 @@ import type { AnalysisResult } from '../types/inbody';
 import { scoreToGrade, GRADE_TABLE } from '../types/inbody';
 import { generateDailyRoutine } from '../utils/routineGenerator';
 import type { ScoredSupplement, TimeSlot } from '../utils/routineGenerator';
-import { riskScoreToDisplayPercent } from '../utils/displayScores';
+import {
+  isRiskHighByDisplayPercent,
+  riskScoreToDisplayPercent,
+} from '../utils/displayScores';
 import {
   Chart,
   RadarController,
@@ -124,17 +127,17 @@ export function renderResultPage(): void {
               ${RISK_KEYS.map(k => {
                 const risk   = result[k];
                 const p      = riskScoreToDisplayPercent(k, risk);
-                const isHigh = risk >= 0.7;
+                const isHigh = isRiskHighByDisplayPercent(k, risk);
                 const fill   = isHigh ? '#EF4444' : '#60a5fa';
                 const meta   = RISK_META[k];
                 return `
-                  <div class="rp-gauge-item">
+                  <div class="rp-gauge-item${isHigh ? ' rp-gauge-item--high' : ''}">
                     <div class="rp-gauge-row">
                       <span class="rp-gauge-label">${meta.icon} ${meta.label}</span>
                       <span class="rp-gauge-pct${isHigh ? ' is-high' : ''}">${p}%${isHigh ? ' ⚠️' : ''}</span>
                     </div>
-                    <div class="rp-gauge-track">
-                      <div class="rp-gauge-fill" data-w="${p}" style="background:${fill}"></div>
+                    <div class="rp-gauge-track${isHigh ? ' is-high' : ''}">
+                      <div class="rp-gauge-fill${isHigh ? ' is-high' : ''}" data-w="${p}" style="background:${fill}"></div>
                     </div>
                   </div>
                 `;

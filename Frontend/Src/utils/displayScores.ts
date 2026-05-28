@@ -33,3 +33,10 @@ export function riskScoreToDisplayPercent(key: RiskScoreKey, raw01: number): num
   const t = (v - lo) / span;
   return Math.round(Math.max(0, Math.min(100, t * 100)));
 }
+
+/** 세부 위험도 게이지·⚠️: 표시 백분율 기준 (원시 0.7 고정값과 분리) */
+export const RISK_HIGH_THRESHOLD_PERCENT = 70;
+
+export function isRiskHighByDisplayPercent(key: RiskScoreKey, raw01: number): boolean {
+  return riskScoreToDisplayPercent(key, raw01) >= RISK_HIGH_THRESHOLD_PERCENT;
+}
