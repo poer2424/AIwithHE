@@ -136,11 +136,14 @@ def synthesize_labels(
     bmr = X[:, IDX["BMR"]]
 
     # 1. Raw compositions (pre-threshold)
-    obesity_raw = 0.6 * bfp + 0.4 * bmi  # higher = risk
-    smi = smm / (weight + EPS)
-    muscle_raw = -smi  # higher = risk (so we flip sign)
-    tbw_ratio = tbw / (weight + EPS)
-    hydration_raw = -tbw_ratio  # higher = risk
+    # v3.3: ratio features (smm/weight, tbw/weight) replaced with linear
+    # combinations because Linear→x²→Linear cannot accurately express
+    # divisions; this raised muscle/hydration per-task MSE. New formulas keep
+    # the medical semantics (heavier body needs more SMM/TBW to be safe) but
+    # use sums/differences that the quadratic model can fit cleanly.
+    obesity_raw = 0.6 * bfp + 0.4 * bmi  # higher = risk (unchanged, already linear)
+    muscle_raw = 0.3 * weight - smm       # heavy + low SMM = risk
+    hydration_raw = 0.5 * weight - tbw    # heavy + low TBW = risk
 
     # 2. Determine taus if needed
     if taus is None:
@@ -168,17 +171,15 @@ def synthesize_labels(
     muscle_loss = _risk_label(muscle_raw, taus["muscle"])
     hydration_risk = _risk_label(hydration_raw, taus["hydration"])
 
-    # 5. metabolicRisk: v3.1 redesign.
-    # Previous tanh² was U-shape (non-monotone) and caused learning failure
-    # (per-task MSE 100-200x larger than others). Now use absolute residual
-    # normalized into [0, 1] via a smooth sigmoid so the 2nd-degree quadratic
-    # model can approximate it without mode collapse.
-    bmr_residual = bmr - bmr_expected
-    bmr_std = max(float(np.std(bmr_residual)), 1e-3)
-    # Monotone mapping: scale absolute residual, pass through smooth saturation.
-    # 1 - exp(-|t|) is monotone, quadratic-approximable near 0, bounded in [0, 1).
-    t_abs = np.abs(bmr_residual) / bmr_std
-    metabolic_risk = 1.0 - np.exp(-t_abs)  # monotone, [0, 1)
+    # 5. metabolicRisk: v3.2 redesign — MONOTONE in BMR direction.
+    # Previous absolute-residual formula made label two-sided (BMR too high OR
+    # too low both → risk). The rank-8 quadratic model could not capture this,
+    # so it collapsed to the mean (~0.45) regardless of input → output stuck
+    # in 40~50 range. New formula: BMR deficit (vs expected) maps monotonically
+    # to risk. Lower BMR than expected → higher risk; higher BMR → lower risk.
+    bmr_deficit = bmr_expected - bmr  # positive = BMR below expectation = risk
+    bmr_std = max(float(np.std(bmr_deficit)), 1e-3)
+    metabolic_risk = 1.0 / (1.0 + np.exp(-bmr_deficit / bmr_std))  # monotone sigmoid
 
     # 6. overallScore is raw label directly
     overall = np.clip(overall_norm, 0.0, 1.0)

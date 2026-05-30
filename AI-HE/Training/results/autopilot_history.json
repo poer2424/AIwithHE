@@ -37,30 +37,30 @@
       "xavier_gain": 1.0
     },
     "final": {
-      "mae_overall_100": 0.8192907748830426,
-      "grade_acc": 0.9711538461538461,
+      "mae_overall_100": 1.16589238261047,
+      "grade_acc": 0.9471153846153846,
       "grade_pm1": 1.0,
-      "r2": 0.9970957554439711,
+      "r2": 0.9937683075208797,
       "per_task_mse": [
-        0.00042024777083350705,
-        0.006708938291105572,
-        0.06561100508186442,
-        0.0020691837923299586,
-        0.00011343839975403979
+        0.0005090915115277547,
+        0.002756329271014632,
+        0.015299924767347125,
+        0.0014673201561780785,
+        0.00024340692009673144
       ],
-      "best_epoch": 240
+      "best_epoch": 247
     },
     "adjustments": [
-      "muscle/overall MSE ratio 59 > 30: weight 0.30 -> 0.15",
-      "metabolic/overall MSE ratio 578 > 30: weight 0.30 -> 0.15",
-      "MAE 0.82 in 1.5-4x: lambda_w1,w2 x0.5 -> (5.00e-04, 5.00e-04)"
+      "metabolic/overall MSE ratio 63 > 30: weight 0.30 -> 0.15",
+      "MAE 1.17 in 1.5-4x: lambda_w1,w2 x0.5 -> (5.00e-04, 5.00e-04)"
     ],
     "met_target": false,
     "reasons": [
-      "MAE 0.819 > 0.5",
-      "R\u00b2 0.9971 < 0.999"
+      "MAE 1.166 > 0.5",
+      "GradeAcc 0.947 < 0.95",
+      "R\u00b2 0.9938 < 0.999"
     ],
-    "duration_sec": 9.195982217788696
+    "duration_sec": 7.833752393722534
   },
   {
     "iteration": 2,
@@ -79,7 +79,7 @@
       "lambda_c": 0.009,
       "task_weights": [
         0.3,
-        0.15,
+        0.3,
         0.15,
         0.3,
         1.0
@@ -100,31 +100,31 @@
       "xavier_gain": 1.0
     },
     "final": {
-      "mae_overall_100": 0.7356152966978116,
-      "grade_acc": 0.9711538461538461,
+      "mae_overall_100": 1.2190268241184905,
+      "grade_acc": 0.9278846153846154,
       "grade_pm1": 1.0,
-      "r2": 0.9974907969359347,
+      "r2": 0.9935399190008288,
       "per_task_mse": [
-        0.00043684864132507095,
-        0.006718278891670534,
-        0.06644353919421231,
-        0.0020308588720161194,
-        9.800826850295083e-05
+        0.0005942424730642873,
+        0.0023612195896935166,
+        0.016320806229236925,
+        0.001388596572660509,
+        0.0002523276661761171
       ],
       "best_epoch": 295
     },
     "adjustments": [
-      "muscle/overall MSE ratio 69 > 30: weight 0.15 -> 0.10",
-      "metabolic/overall MSE ratio 678 > 30: weight 0.15 -> 0.10",
-      "MAE 0.74 very close: patience 30, max_epochs 400",
-      "R\u00b2 0.9975 < target: finer L2 x0.5"
+      "metabolic/overall MSE ratio 65 > 30: weight 0.15 -> 0.10",
+      "MAE 1.22 in 1.5-4x: lambda_w1,w2 x0.5 -> (2.50e-04, 2.50e-04)",
+      "C\uae09 early: H 8 -> 16 (no improvement)"
     ],
     "met_target": false,
     "reasons": [
-      "MAE 0.736 > 0.5",
-      "R\u00b2 0.9975 < 0.999"
+      "MAE 1.219 > 0.5",
+      "GradeAcc 0.928 < 0.95",
+      "R\u00b2 0.9935 < 0.999"
     ],
-    "duration_sec": 8.792863368988037
+    "duration_sec": 7.159816026687622
   },
   {
     "iteration": 3,
@@ -132,18 +132,18 @@
       "lr": 0.001,
       "lr_min": 1e-05,
       "warmup_epochs": 5,
-      "max_epochs": 400,
+      "max_epochs": 300,
       "batch_size": 64,
-      "early_stopping_patience": 30,
+      "early_stopping_patience": 20,
       "lambda_w1": 0.00025,
       "lambda_w2": 0.00025,
       "lambda_a": 5e-05,
       "lambda_a_warmup_epochs": 30,
       "lambda_a_ramp_epochs": 20,
-      "lambda_c": 0.0045,
+      "lambda_c": 0.0026999999999999997,
       "task_weights": [
         0.3,
-        0.1,
+        0.3,
         0.1,
         0.3,
         1.0
@@ -151,35 +151,157 @@
       "swa_start_epoch": 200,
       "swa_lr": 0.0001,
       "dead_threshold": 0.05,
-      "dead_count_warn": 1,
-      "dead_count_halt": 3,
+      "dead_count_warn": 2,
+      "dead_count_halt": 4,
       "seed": 42,
       "device": "cpu"
     },
     "model_config": {
       "input_dim": 8,
-      "hidden_dim": 8,
+      "hidden_dim": 16,
       "output_dim": 5,
       "n_anchors": 4,
       "xavier_gain": 1.0
     },
     "final": {
-      "mae_overall_100": 0.41247671161870164,
-      "grade_acc": 0.9759615384615384,
+      "mae_overall_100": 0.608144417010881,
+      "grade_acc": 0.9855769230769231,
       "grade_pm1": 1.0,
-      "r2": 0.9992124913879591,
+      "r2": 0.9981328032494398,
       "per_task_mse": [
-        0.0004122748143609234,
-        0.005836476316974872,
-        0.06659804038398484,
-        0.0012559370156545297,
-        3.0759708770738973e-05
+        0.00035185884261233313,
+        0.000495909108099843,
+        0.0047745141866337515,
+        0.0005127789068738616,
+        7.293180974370619e-05
       ],
-      "best_epoch": 399
+      "best_epoch": 259
+    },
+    "adjustments": [
+      "MAE 0.61 very close: patience 30, max_epochs 400",
+      "R\u00b2 0.9981 < target: finer L2 x0.5"
+    ],
+    "met_target": false,
+    "reasons": [
+      "MAE 0.608 > 0.5",
+      "R\u00b2 0.9981 < 0.999"
+    ],
+    "duration_sec": 6.708615779876709
+  },
+  {
+    "iteration": 4,
+    "train_config": {
+      "lr": 0.001,
+      "lr_min": 1e-05,
+      "warmup_epochs": 5,
+      "max_epochs": 400,
+      "batch_size": 64,
+      "early_stopping_patience": 30,
+      "lambda_w1": 0.000125,
+      "lambda_w2": 0.000125,
+      "lambda_a": 5e-05,
+      "lambda_a_warmup_epochs": 30,
+      "lambda_a_ramp_epochs": 20,
+      "lambda_c": 0.0013499999999999999,
+      "task_weights": [
+        0.3,
+        0.3,
+        0.1,
+        0.3,
+        1.0
+      ],
+      "swa_start_epoch": 200,
+      "swa_lr": 0.0001,
+      "dead_threshold": 0.05,
+      "dead_count_warn": 2,
+      "dead_count_halt": 4,
+      "seed": 42,
+      "device": "cpu"
+    },
+    "model_config": {
+      "input_dim": 8,
+      "hidden_dim": 16,
+      "output_dim": 5,
+      "n_anchors": 4,
+      "xavier_gain": 1.0
+    },
+    "final": {
+      "mae_overall_100": 0.48253652122411533,
+      "grade_acc": 0.9903846153846154,
+      "grade_pm1": 1.0,
+      "r2": 0.998734456614263,
+      "per_task_mse": [
+        0.00027376255602813075,
+        0.0002574001663031562,
+        0.0019591730125234717,
+        0.0003499775571734815,
+        4.943151781047478e-05
+      ],
+      "best_epoch": 367
+    },
+    "adjustments": [
+      "MAE met, R\u00b2 0.9987 < target: H -> 32"
+    ],
+    "met_target": false,
+    "reasons": [
+      "R\u00b2 0.9987 < 0.999"
+    ],
+    "duration_sec": 9.520558834075928
+  },
+  {
+    "iteration": 5,
+    "train_config": {
+      "lr": 0.001,
+      "lr_min": 1e-05,
+      "warmup_epochs": 5,
+      "max_epochs": 400,
+      "batch_size": 64,
+      "early_stopping_patience": 30,
+      "lambda_w1": 0.000125,
+      "lambda_w2": 0.000125,
+      "lambda_a": 5e-05,
+      "lambda_a_warmup_epochs": 30,
+      "lambda_a_ramp_epochs": 20,
+      "lambda_c": 0.0013499999999999999,
+      "task_weights": [
+        0.3,
+        0.3,
+        0.1,
+        0.3,
+        1.0
+      ],
+      "swa_start_epoch": 200,
+      "swa_lr": 0.0001,
+      "dead_threshold": 0.05,
+      "dead_count_warn": 4,
+      "dead_count_halt": 8,
+      "seed": 42,
+      "device": "cpu"
+    },
+    "model_config": {
+      "input_dim": 8,
+      "hidden_dim": 32,
+      "output_dim": 5,
+      "n_anchors": 4,
+      "xavier_gain": 1.0
+    },
+    "final": {
+      "mae_overall_100": 0.2520583674223233,
+      "grade_acc": 0.9951923076923077,
+      "grade_pm1": 1.0,
+      "r2": 0.999687955387745,
+      "per_task_mse": [
+        0.00036945274752768145,
+        0.0005183088233343913,
+        0.0012701418198863025,
+        0.0002469103956059621,
+        1.2188312927228257e-05
+      ],
+      "best_epoch": 377
     },
     "adjustments": [],
     "met_target": true,
     "reasons": [],
-    "duration_sec": 11.358490943908691
+    "duration_sec": 9.584935426712036
   }
 ]
