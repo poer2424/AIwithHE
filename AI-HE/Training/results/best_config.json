@@ -6,15 +6,15 @@
     "max_epochs": 400,
     "batch_size": 64,
     "early_stopping_patience": 30,
-    "lambda_w1": 0.00025,
-    "lambda_w2": 0.00025,
+    "lambda_w1": 0.000125,
+    "lambda_w2": 0.000125,
     "lambda_a": 5e-05,
     "lambda_a_warmup_epochs": 30,
     "lambda_a_ramp_epochs": 20,
-    "lambda_c": 0.0045,
+    "lambda_c": 0.0013499999999999999,
     "task_weights": [
       0.3,
-      0.1,
+      0.3,
       0.1,
       0.3,
       1.0
@@ -22,30 +22,30 @@
     "swa_start_epoch": 200,
     "swa_lr": 0.0001,
     "dead_threshold": 0.05,
-    "dead_count_warn": 1,
-    "dead_count_halt": 3,
+    "dead_count_warn": 4,
+    "dead_count_halt": 8,
     "seed": 42,
     "device": "cpu"
   },
   "model_config": {
     "input_dim": 8,
-    "hidden_dim": 8,
+    "hidden_dim": 32,
     "output_dim": 5,
     "n_anchors": 4,
     "xavier_gain": 1.0
   },
   "final": {
-    "mae_overall_100": 0.41247671161870164,
-    "grade_acc": 0.9759615384615384,
+    "mae_overall_100": 0.2520583674223233,
+    "grade_acc": 0.9951923076923077,
     "grade_pm1": 1.0,
-    "r2": 0.9992124913879591,
+    "r2": 0.999687955387745,
     "per_task_mse": [
-      0.0004122748143609234,
-      0.005836476316974872,
-      0.06659804038398484,
-      0.0012559370156545297,
-      3.0759708770738973e-05
+      0.00036945274752768145,
+      0.0005183088233343913,
+      0.0012701418198863025,
+      0.0002469103956059621,
+      1.2188312927228257e-05
     ],
-    "best_epoch": 399
+    "best_epoch": 377
   }
 }

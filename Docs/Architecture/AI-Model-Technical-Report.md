@@ -325,6 +325,18 @@ $\tanh^2(x)$는 $x=0$에서 0, $|x| \to \infty$에서 1로 수렴. Clip 없이 �
 
 $\tau = Q_{1-p}(\text{raw})$로 정의 (여기서 $p$는 목표 양성 비율). 분포 비의존, 데이터 주도적 임계값 결정. v3 §2.4 알고리즘화.
 
+### 10.4 라벨 진화 (v3 → v3.3)
+
+학습 인프라 구축 이후 라벨 합성 공식은 두 번 더 진화했다 (v3.2, v3.3). 핵심 변경:
+
+- **v3.2** — `metabolicRisk` 를 절대값 U-shape 에서 단조 sigmoid 로 재설계 → metabolic per-task MSE x31.8 개선
+- **v3.3** — `muscleLoss` · `hydrationRisk` 라벨에서 비율 (`smm/weight`, `tbw/weight`) 을 선형 결합 (`α·weight - X`) 으로 교체 → muscle MSE x21.7, hydration MSE x5.6 개선
+- 누적 효과: overallScore Test MAE **0.350 → 0.191 (-45%)**, 모든 task MSE 개선
+
+각 변경의 동기·실측 성능·발견된 한계 (특히 v3.3 의 `muscleLoss ↔ hydrationRisk` 상관 0.87) 는 별도 문서에 상세 기록:
+
+→ **[Label-Synthesis-Evolution.md](./Label-Synthesis-Evolution.md)** — 라벨 합성 공식 진화 기록
+
 ---
 
 ## §11. 자율 하이퍼파라미터 튜닝
