@@ -272,7 +272,13 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1.5rem;
-  align-items: start;
+  align-items: stretch;
+}
+
+.rp-left,
+.rp-right {
+  display: flex;
+  flex-direction: column;
 }
 
 .rp-section {
@@ -348,9 +354,19 @@ body {
 
 .rp-gauge-item { display: flex; flex-direction: column; gap: 0.3rem; }
 
+.rp-gauge-item--high {
+  padding: 0.55rem 0.65rem;
+  margin: 0 -0.65rem;
+  border-radius: 0.5rem;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
 .rp-gauge-row { display: flex; justify-content: space-between; align-items: center; }
 
 .rp-gauge-label { font-size: 0.875rem; color: #cbd5e1; }
+
+.rp-gauge-item--high .rp-gauge-label { color: #fecaca; font-weight: 600; }
 
 .rp-gauge-pct { font-size: 0.8rem; font-weight: 600; color: #94a3b8; }
 
@@ -358,16 +374,15 @@ body {
 
 .rp-gauge-track { height: 8px; background: #334155; border-radius: 99px; overflow: hidden; }
 
+.rp-gauge-track.is-high { background: rgba(127, 29, 29, 0.45); }
+
 .rp-gauge-fill { height: 100%; width: 0; border-radius: 99px; transition: width 0.9s ease; }
+
+.rp-gauge-fill.is-high { box-shadow: 0 0 8px rgba(239, 68, 68, 0.45); }
 
 /* 오른쪽 sticky 열 */
 .rp-right-sticky {
-  position: sticky;
-  top: 1.5rem;
-  max-height: calc(100vh - 3rem);
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #334155 transparent;
+  height: 100%;
 }
 
 /* 타임라인 */

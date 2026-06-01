@@ -39,22 +39,22 @@ public class AnalyzeService {
         validateRequest(request);
 
         // 2. Base64 역직렬화
-        byte[] cipherBytes = decodeBase64(request.ciphertext(), "ciphertext");
-        byte[] relinBytes = decodeBase64(request.evalKeys().relinKeys(), "relinKeys");
-        byte[] galoisBytes = decodeBase64(request.evalKeys().galoisKeys(), "galoisKeys");
+        byte[] cipherBytes  = decodeBase64(request.ciphertext(),            "ciphertext");
+        byte[] pubKeyBytes  = decodeBase64(request.evalKeys().publicKey(),  "publicKey");
+        byte[] relinBytes   = decodeBase64(request.evalKeys().relinKeys(),  "relinKeys");
+        byte[] galoisBytes  = decodeBase64(request.evalKeys().galoisKeys(), "galoisKeys");
 
-        log.info("검증/역직렬화 완료. Cipher: {}B, Relin: {}B, Galois: {}B",
-                cipherBytes.length, relinBytes.length, galoisBytes.length);
+        AnalyzeRequest.HeParams src = request.heParams();
+        HeRequest.HeParams heParams = new HeRequest.HeParams(
+                src.polyModulusDegree(), src.coeffModulusBits(), src.scale());
 
-        // 3. HE 추론 모듈 호출
+        log.info("HE 추론 요청 — Cipher: {}B, PK: {}B, Relin: {}B, Galois: {}B",
+                cipherBytes.length, pubKeyBytes.length, relinBytes.length, galoisBytes.length);
+
         byte[] resultCipherBytes;
         try {
-            AnalyzeRequest.HeParams src = request.heParams();
-            HeRequest.HeParams heParams = new HeRequest.HeParams(
-                    src.polyModulusDegree(), src.coeffModulusBits(), src.scale());
-
             resultCipherBytes = CompletableFuture.supplyAsync(() ->
-                    heInferenceService.runInference(cipherBytes, relinBytes, galoisBytes, heParams)
+                heInferenceService.runInference(cipherBytes, pubKeyBytes, relinBytes, galoisBytes, heParams)
             ).orTimeout(60, TimeUnit.SECONDS).join();
 
         } catch (CompletionException e) {
@@ -63,7 +63,8 @@ public class AnalyzeService {
                 // 60초 초과 시 504 Timeout 발생
                 throw new HeInferenceException(HttpStatus.GATEWAY_TIMEOUT, "HE_INFERENCE_TIMEOUT", "HE 추론 시간(60초)을 초과했습니다.");
             }
-            // 그 외 알 수 없는 모듈 뻗음 등은 500 에러 처리
+            // 실제 원인(HTTP 응답 본문, 연결 실패, TenSEAL 예외 등)은 메시지가 숨겨지므로 반드시 로깅
+            log.error("HE 추론 비동기 작업 실패 — 원인: {}", cause != null ? cause.getMessage() : e.getMessage(), cause != null ? cause : e);
             throw new HeInferenceException(HttpStatus.INTERNAL_SERVER_ERROR, "HE_INFERENCE_FAILED", "HE 모듈 내부 연산 중 오류가 발생했습니다.");
         }
 

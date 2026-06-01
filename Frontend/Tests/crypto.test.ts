@@ -32,17 +32,11 @@ describe('normalizeInput', () => {
     expect(result.length).toBe(HE_PARAMS.polyModulusDegree / 2);
   });
 
-  it('모든 정규화 값은 [0, 1] 범위 안에 있어야 한다 (정상 입력)', () => {
+  it('모든 정규화 값은 [0, 1] 범위 안에 있어야 한다 (정상 입력, 타일 포함)', () => {
     const result = normalizeInput(validInput);
-    result.forEach((v, i) => {
-      if (i < 8) {
-        // 입력 슬롯 (0~7)
-        expect(v).toBeGreaterThanOrEqual(0);
-        expect(v).toBeLessThanOrEqual(1);
-      } else {
-        // 패딩 슬롯은 0
-        expect(v).toBe(0);
-      }
+    result.forEach((v) => {
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
     });
   });
 
@@ -64,10 +58,10 @@ describe('normalizeInput', () => {
     expect(result[1]).toBeCloseTo(0.5, 10);
   });
 
-  it('슬롯 8 이후는 모두 0(패딩)이어야 한다', () => {
+  it('슬롯 8 이후는 타일 반복이어야 한다 (result[i] === result[i % 8])', () => {
     const result = normalizeInput(validInput);
     for (let i = 8; i < result.length; i++) {
-      expect(result[i]).toBe(0);
+      expect(result[i]).toBeCloseTo(result[i % 8], 10);
     }
   });
 
@@ -89,7 +83,8 @@ describe('mapSlotsToResult', () => {
     expect(result.muscleLoss).toBeCloseTo(0.5);
     expect(result.metabolicRisk).toBeCloseTo(0.7);
     expect(result.hydrationRisk).toBeCloseTo(0.2);
-    expect(result.overallScore).toBeCloseTo(0.8);
+    // 슬롯[4]=0.8 은 모델 위험 스코어 → 종합 건강 점수 1-0.8
+    expect(result.overallScore).toBeCloseTo(0.2);
   });
 
   it('RESULT_FIELD_ORDER의 모든 필드가 결과에 포함되어야 한다', () => {

@@ -16,6 +16,10 @@ import { scoreToGrade, GRADE_TABLE } from '../types/inbody';
 import { generateDailyRoutine } from '../utils/routineGenerator';
 import type { ScoredSupplement, TimeSlot } from '../utils/routineGenerator';
 import {
+  isRiskHighByDisplayPercent,
+  riskScoreToDisplayPercent,
+} from '../utils/displayScores';
+import {
   Chart,
   RadarController,
   RadialLinearScale,
@@ -122,18 +126,18 @@ export function renderResultPage(): void {
             <div class="rp-gauge-list">
               ${RISK_KEYS.map(k => {
                 const risk   = result[k];
-                const p      = Math.round(risk * 100);
-                const isHigh = risk >= 0.7;
+                const p      = riskScoreToDisplayPercent(k, risk);
+                const isHigh = isRiskHighByDisplayPercent(k, risk);
                 const fill   = isHigh ? '#EF4444' : '#60a5fa';
                 const meta   = RISK_META[k];
                 return `
-                  <div class="rp-gauge-item">
+                  <div class="rp-gauge-item${isHigh ? ' rp-gauge-item--high' : ''}">
                     <div class="rp-gauge-row">
                       <span class="rp-gauge-label">${meta.icon} ${meta.label}</span>
                       <span class="rp-gauge-pct${isHigh ? ' is-high' : ''}">${p}%${isHigh ? ' ⚠️' : ''}</span>
                     </div>
-                    <div class="rp-gauge-track">
-                      <div class="rp-gauge-fill" data-w="${p}" style="background:${fill}"></div>
+                    <div class="rp-gauge-track${isHigh ? ' is-high' : ''}">
+                      <div class="rp-gauge-fill${isHigh ? ' is-high' : ''}" data-w="${p}" style="background:${fill}"></div>
                     </div>
                   </div>
                 `;
@@ -203,16 +207,21 @@ function renderRadarChart(result: AnalysisResult): void {
   const canvas = document.getElementById('radar-chart') as HTMLCanvasElement | null;
   if (!canvas) return;
 
-  // overallScore는 높을수록 좋으므로 레이더(위험도 축)에서 반전
-  const data = RADAR_KEYS.map(k =>
-    Math.round((k === 'overallScore' ? 1 - result[k] : result[k]) * 100),
-  );
+  // 레이더는 5축 모두 위험도 축(바깥 = 위험↑). 종합만 건강 점수 → 1 - 건강점수 로 변환.
+  const data = RADAR_KEYS.map((k) => {
+    if (k === 'overallScore') {
+      const health = Math.max(0, Math.min(1, result[k]));
+      return Math.round((1 - health) * 100);
+    }
+    return riskScoreToDisplayPercent(k, result[k]);
+  });
 
-  const pointColors = RADAR_KEYS.map(k => {
-    const grade = k === 'overallScore'
-      ? scoreToGrade(result[k], true)
-      : scoreToGrade(result[k]);
-    return GRADE_TABLE[grade - 1].color;
+  const pointColors = RADAR_KEYS.map((k) => {
+    const risk01 =
+      k === 'overallScore'
+        ? 1 - Math.max(0, Math.min(1, result[k]))
+        : result[k];
+    return GRADE_TABLE[scoreToGrade(risk01) - 1].color;
   });
 
   new Chart(canvas, {
@@ -220,7 +229,7 @@ function renderRadarChart(result: AnalysisResult): void {
     data: {
       labels: RADAR_KEYS.map(k => RISK_META[k].short),
       datasets: [{
-        label: '위험도',
+        label: '지표',
         data,
         backgroundColor: 'rgba(96, 165, 250, 0.12)',
         borderColor:     'rgba(96, 165, 250, 0.85)',
@@ -264,7 +273,16 @@ function renderRadarChart(result: AnalysisResult): void {
           padding: 10,
           callbacks: {
             title: (items) => RISK_META[RADAR_KEYS[items[0].dataIndex]].label,
-            label: (ctx)   => ` 위험도 ${ctx.raw as number}%`,
+            label: (ctx) => {
+              const idx = ctx.dataIndex;
+              const k = RADAR_KEYS[idx];
+              const v = ctx.raw as number;
+              if (k === 'overallScore') {
+                const health = Math.round(result.overallScore * 100);
+                return ` 종합 위험도 ${v}% (건강 점수 ${health}점)`;
+              }
+              return ` 위험도 ${v}%`;
+            },
           },
         },
         legend: { display: false },

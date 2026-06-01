@@ -81,6 +81,7 @@ export function scoreToGrade(score: number, invert = false): RiskGrade {
 export interface AnalyzeRequest {
   ciphertext: string;
   evalKeys: {
+    publicKey: string;
     relinKeys: string;
     galoisKeys: string;
   };

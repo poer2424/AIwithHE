@@ -78,9 +78,9 @@ async function runPipeline(): Promise<void> {
     const { ciphertext } = encryptInput(state.input!, keySet);
     completeStep('encrypt');
 
-    // 3단계: 서버 전송 (실제 요청 중 upload 단계를 진행 중으로 표시)
-    const evalKeys = serializeEvalKeys(keySet);
+    // 3단계: eval keys 직렬화 + 서버 전송
     markInProgress('upload');
+    const evalKeys = serializeEvalKeys(keySet);
 
     const response = await analyzeHealth({
       ciphertext,

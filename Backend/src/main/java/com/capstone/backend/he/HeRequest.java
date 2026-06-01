@@ -1,12 +1,14 @@
 package com.capstone.backend.he;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 
-// HE 서버로 보낼 요청 DTO
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record HeRequest(
         String ciphertext,
+        String publicKey,
         String relinKeys,
         String galoisKeys,
         HeParams heParams
