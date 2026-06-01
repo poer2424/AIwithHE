@@ -11,12 +11,15 @@ export type RiskScoreKey =
   | 'metabolicRisk'
   | 'hydrationRisk';
 
-/** [lo, hi]: 원시 스코어에서 관측되는 대략적 범위 → 표시 시 0%~100%로 선형 매핑 */
+/**
+ * [lo, hi]: 검증셋 순전파 min/max (final_report.json he_diagnostics, H=32·v3.3 라벨).
+ * v3.2 이전 metabolic 구간(0.4~0.56)은 출력이 40~50에 고정되던 시기용이라 제거.
+ */
 const RISK_DISPLAY_BOUNDS: Record<RiskScoreKey, { lo: number; hi: number }> = {
-  obesityRisk: { lo: 0, hi: 1 },
-  muscleLoss: { lo: 0, hi: 0.74 },
-  metabolicRisk: { lo: 0.4, hi: 0.56 },
-  hydrationRisk: { lo: 0, hi: 0.85 },
+  obesityRisk: { lo: 0.01, hi: 1 },
+  muscleLoss: { lo: 0, hi: 0.72 },
+  metabolicRisk: { lo: 0.01, hi: 1 },
+  hydrationRisk: { lo: 0, hi: 0.76 },
 };
 
 /**
