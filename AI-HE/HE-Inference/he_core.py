@@ -185,18 +185,27 @@ class HEInferenceEngine:
         try:
             data = np.load(weights_path)
 
-            required_shapes = {'W1': (8, 8), 'b1': (8,), 'W2': (5, 8), 'b2': (5,)}
-
-            for key, shape in required_shapes.items():
+            # 형상 검증 (은닉 차원 H에 무관) — 입력 8·출력 5는 고정 계약,
+            # H는 W1에서 동적으로 읽어 b1/W2/b2 정합성만 검사한다.
+            #   W1: (H, 8)  b1: (H,)  W2: (5, H)  b2: (5,)
+            INPUT_DIM, OUTPUT_DIM = 8, 5
+            for key in ('W1', 'b1', 'W2', 'b2'):
                 if key not in data:
                     raise HEModelError(f"MODEL_LOAD_FAILED: 파라미터 {key} 누락")
-                if data[key].shape != shape:
-                    raise HEModelError(f"INVALID_MODEL_SHAPE: {key} 형상 불일치 (expected {shape}, got {data[key].shape})")
 
+            if data['W1'].ndim != 2 or data['W1'].shape[1] != INPUT_DIM:
+                raise HEModelError(f"INVALID_MODEL_SHAPE: W1 (expected (H, {INPUT_DIM}), got {data['W1'].shape})")
+            H = data['W1'].shape[0]
+            expected = {'b1': (H,), 'W2': (OUTPUT_DIM, H), 'b2': (OUTPUT_DIM,)}
+            for key, shape in expected.items():
+                if data[key].shape != shape:
+                    raise HEModelError(f"INVALID_MODEL_SHAPE: {key} 형상 불일치 (expected {shape}, got {data[key].shape}) [H={H}]")
+
+            self.hidden_dim = H
             self.W1, self.b1 = data['W1'].T.tolist(), data['b1'].tolist()
 
             W2_raw = data['W2'].T
-            self.W2_cols = [W2_raw[:, i].tolist() for i in range(5)]
+            self.W2_cols = [W2_raw[:, i].tolist() for i in range(OUTPUT_DIM)]
             self.b2 = data['b2'].tolist()
 
             self._input_size = len(self.W1)

@@ -1,0 +1,149 @@
+{
+  "_meta": {
+    "source": "식품의약품안전처 건강기능식품 기능성 원료 (식품안전나라 foodsafetykorea.go.kr)",
+    "collected": "2026-05-12",
+    "scheme_note": "생리활성 1/2/3 등급제는 2016 고시로 폐지(2017 시행). 현재는 인정/미인정 이진 + 기능성 종류(질병위험감소/생리활성/영양소). 각 항목의 function_type 은 식약처 기능성 분류이며, recognized=false 는 식약처 건강기능식품 기능성으로 인정되지 않음(의약품/일반 근거만 존재)을 의미.",
+    "function_type_points": {
+      "질병위험감소": 100,
+      "생리활성": 75,
+      "영양소": 60,
+      "none": 0
+    },
+    "disclaimer": "본 앵커는 공개 식약처 자료 기반 1차 정리본이며, 프로덕션 전 식약처 공식 DB(식품안전나라)와 원료별 교차 검증 필요."
+  },
+  "supplements": {
+    "garcinia": {
+      "name": "가르시니아캄보지아추출물",
+      "recognized": true,
+      "function_type": "생리활성",
+      "kfda_function": "탄수화물이 지방으로 합성되는 것을 억제하여 체지방 감소에 도움을 줄 수 있음",
+      "categories": ["obesity"]
+    },
+    "green_tea": {
+      "name": "녹차추출물(카테킨)",
+      "recognized": true,
+      "function_type": "생리활성",
+      "kfda_function": "체지방 감소에 도움을 줄 수 있음",
+      "categories": ["obesity"]
+    },
+    "cla": {
+      "name": "공액리놀레산(CLA)",
+      "recognized": true,
+      "function_type": "생리활성",
+      "kfda_function": "체지방 감소에 도움을 줄 수 있음",
+      "categories": ["obesity"]
+    },
+    "glucomannan": {
+      "name": "글루코만난(곤약 식이섬유)",
+      "recognized": true,
+      "function_type": "생리활성",
+      "kfda_function": "식이섬유로 포만감 및 배변 활동에 도움을 줄 수 있음",
+      "categories": ["obesity"]
+    },
+    "l_carnitine": {
+      "name": "L-카르니틴",
+      "recognized": false,
+      "function_type": "none",
+      "kfda_function": "식약처 건강기능식품 기능성 원료로는 미인정(주로 의약품). 지방산 대사 보조 근거는 국제 자료에 한정.",
+      "categories": ["obesity", "metabolic"]
+    },
+    "whey_protein": {
+      "name": "유청단백질",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "단백질은 근육·결합조직 형성과 효소·호르몬 구성에 필요",
+      "categories": ["muscle"]
+    },
+    "bcaa": {
+      "name": "BCAA(류신·이소류신·발린)",
+      "recognized": false,
+      "function_type": "none",
+      "kfda_function": "필수 아미노산이나 식약처 단독 기능성 원료 인정 아님. 근합성 근거는 국제 임상 자료.",
+      "categories": ["muscle"]
+    },
+    "creatine": {
+      "name": "크레아틴",
+      "recognized": false,
+      "function_type": "none",
+      "kfda_function": "식약처 건강기능식품 기능성 미인정. 근력·순발력 근거는 국제 자료(NIH).",
+      "categories": ["muscle"]
+    },
+    "vitamin_d": {
+      "name": "비타민 D",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "칼슘·인 흡수 및 뼈 형성에 필요하며 근육 기능 유지에 도움",
+      "categories": ["muscle", "general"]
+    },
+    "vitamin_b_complex": {
+      "name": "비타민 B군",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "탄수화물·지방·단백질 에너지 대사에 필요",
+      "categories": ["metabolic"]
+    },
+    "coq10": {
+      "name": "코엔자임Q10",
+      "recognized": true,
+      "function_type": "생리활성",
+      "kfda_function": "항산화 및 높은 혈압 감소에 도움을 줄 수 있음",
+      "categories": ["metabolic"]
+    },
+    "magnesium": {
+      "name": "마그네슘",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "에너지 대사와 신경·근육 기능 유지에 필요",
+      "categories": ["metabolic", "hydration"]
+    },
+    "chromium": {
+      "name": "크롬",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "탄수화물·지방 대사에 필요",
+      "categories": ["metabolic"]
+    },
+    "potassium": {
+      "name": "칼륨",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "체내 나트륨·수분 균형과 신경·근육 기능 유지에 필요",
+      "categories": ["hydration"]
+    },
+    "electrolyte_complex": {
+      "name": "전해질 복합(나트륨·칼륨·마그네슘)",
+      "recognized": false,
+      "function_type": "none",
+      "kfda_function": "개별 미네랄은 영양소 기능이나 복합 제형 자체는 식약처 단일 기능성 원료 아님.",
+      "categories": ["hydration"]
+    },
+    "multivitamin": {
+      "name": "종합비타민미네랄",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "다수 비타민·미네랄의 영양소 기능 보충",
+      "categories": ["general"]
+    },
+    "omega3": {
+      "name": "오메가-3(EPA·DHA)",
+      "recognized": true,
+      "function_type": "생리활성",
+      "kfda_function": "혈중 중성지질 개선 및 혈행 개선에 도움을 줄 수 있음",
+      "categories": ["general", "metabolic"]
+    },
+    "probiotics": {
+      "name": "프로바이오틱스",
+      "recognized": true,
+      "function_type": "생리활성",
+      "kfda_function": "유산균 증식 및 유해균 억제로 장 건강에 도움을 줄 수 있음",
+      "categories": ["general"]
+    },
+    "vitamin_c": {
+      "name": "비타민 C",
+      "recognized": true,
+      "function_type": "영양소",
+      "kfda_function": "항산화 작용 및 결합조직 형성에 필요",
+      "categories": ["general"]
+    }
+  }
+}

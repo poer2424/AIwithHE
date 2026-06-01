@@ -1,0 +1,36 @@
+{
+  "_meta": {
+    "source": "NIH Office of Dietary Supplements (ods.od.nih.gov) Fact Sheets + PMC narrative reviews",
+    "collected": "2026-05-12",
+    "evidence_level_points": {
+      "strong": 80,
+      "moderate": 55,
+      "weak": 30,
+      "insufficient": 10,
+      "none": 0
+    },
+    "note": "evidence_level 은 해당 영양제-효능 연결에 대한 국제 임상 근거 강도(NIH/메타분석 기준). 식약처 인정과 독립적인 제2 출처로, Source Agreement(SA) 산출에 사용.",
+    "disclaimer": "본 앵커는 공개 NIH ODS 자료 기반 1차 정리본. 프로덕션 전 최신 fact sheet 및 Cochrane 리뷰와 교차 검증 필요."
+  },
+  "supplements": {
+    "garcinia":          { "evidence_level": "weak",        "interactions": ["당뇨약(저혈당 위험)", "간 손상 사례 보고(드묾)", "SSRI 항우울제 병용 시 세로토닌 증후군 우려"] },
+    "green_tea":         { "evidence_level": "moderate",    "interactions": ["고농축 추출물 간 손상 사례", "철분 흡수 저해", "항응고제·일부 약물 상호작용", "카페인 민감자 주의"] },
+    "cla":               { "evidence_level": "weak",        "interactions": [] },
+    "glucomannan":       { "evidence_level": "moderate",    "interactions": ["경구약 흡수 지연(복용 간격 필요)"] },
+    "l_carnitine":       { "evidence_level": "weak",        "interactions": ["갑상선호르몬제", "와파린"] },
+    "whey_protein":      { "evidence_level": "strong",      "interactions": ["신장질환자 주의"] },
+    "bcaa":              { "evidence_level": "moderate",    "interactions": [] },
+    "creatine":          { "evidence_level": "strong",      "interactions": ["신장질환자 주의"] },
+    "vitamin_d":         { "evidence_level": "strong",      "interactions": ["고칼슘혈증 위험(과량)"] },
+    "vitamin_b_complex": { "evidence_level": "moderate",    "interactions": [] },
+    "coq10":             { "evidence_level": "moderate",    "interactions": ["와파린(항응고 효과 변화)"] },
+    "magnesium":         { "evidence_level": "moderate",    "interactions": ["신장질환자 주의", "일부 항생제 흡수 저해"] },
+    "chromium":          { "evidence_level": "weak",        "interactions": ["당뇨약(저혈당)"] },
+    "potassium":         { "evidence_level": "moderate",    "interactions": ["신장질환자 금기", "칼륨보존이뇨제·ACE억제제"] },
+    "electrolyte_complex": { "evidence_level": "moderate",  "interactions": ["신장질환자 주의", "고혈압(나트륨)"] },
+    "multivitamin":      { "evidence_level": "moderate",    "interactions": [] },
+    "omega3":            { "evidence_level": "strong",      "interactions": ["항응고제(와파린·아스피린)"] },
+    "probiotics":        { "evidence_level": "moderate",    "interactions": ["면역억제 환자 주의"] },
+    "vitamin_c":         { "evidence_level": "moderate",    "interactions": ["고용량 시 신결석 위험"] }
+  }
+}

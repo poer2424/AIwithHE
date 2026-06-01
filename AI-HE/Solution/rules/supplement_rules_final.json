@@ -1,0 +1,173 @@
+{
+  "_meta": {
+    "version": "autopilot-final",
+    "note": "초안 — 앵커 검증 전. autopilot_rules.py 가 CQS≥85 까지 수정.",
+    "grade_bucket_note": "half-open [min,max), 마지막 버킷만 max(1.0) 포함. System-Design §5의 0.21/0.41 경계 갭 수정.",
+    "final_cqs": 93.27,
+    "passed": true
+  },
+  "grade_buckets": [
+    {
+      "min": 0.0,
+      "max": 0.2,
+      "grade": 1
+    },
+    {
+      "min": 0.2,
+      "max": 0.4,
+      "grade": 2
+    },
+    {
+      "min": 0.4,
+      "max": 0.6,
+      "grade": 3
+    },
+    {
+      "min": 0.6,
+      "max": 0.8,
+      "grade": 4
+    },
+    {
+      "min": 0.8,
+      "max": 1.0,
+      "grade": 5
+    }
+  ],
+  "config": {
+    "max_recommendations": 5,
+    "high_grade_warning_from": 4
+  },
+  "disclaimer": "본 추천은 의학적 진단·치료가 아니며 건강기능식품 정보 제공 목적입니다. 질환이 있거나 약을 복용 중인 경우, 임산부·수유부는 반드시 전문가와 상담하세요. 효능에는 개인차가 있습니다.",
+  "categories": {
+    "obesity": [
+      {
+        "supp": "garcinia",
+        "trigger_grade": 3,
+        "priority": 2,
+        "benefit": "체지방 감소에 도움을 줄 수 있음",
+        "warnings": [
+          "당뇨약(저혈당 위험)",
+          "간 손상 사례 보고(드묾)",
+          "SSRI 항우울제 병용 시 세로토닌 증후군 우려"
+        ]
+      },
+      {
+        "supp": "green_tea",
+        "trigger_grade": 3,
+        "priority": 2,
+        "benefit": "체지방 감소에 도움을 줄 수 있음",
+        "warnings": [
+          "고농축 추출물 간 손상 사례",
+          "철분 흡수 저해",
+          "항응고제·일부 약물 상호작용",
+          "카페인 민감자 주의"
+        ]
+      },
+      {
+        "supp": "glucomannan",
+        "trigger_grade": 3,
+        "priority": 3,
+        "benefit": "식이섬유로 포만감 및 배변 활동에 도움을 줄 수 있음",
+        "warnings": [
+          "경구약 흡수 지연(복용 간격 필요)"
+        ]
+      },
+      {
+        "supp": "cla",
+        "trigger_grade": 3,
+        "priority": 4,
+        "benefit": "체지방 감소에 도움을 줄 수 있음",
+        "warnings": []
+      }
+    ],
+    "muscle": [
+      {
+        "supp": "whey_protein",
+        "trigger_grade": 3,
+        "priority": 1,
+        "benefit": "단백질은 근육·결합조직 형성과 효소·호르몬 구성에 필요",
+        "warnings": [
+          "신장질환자 주의"
+        ]
+      },
+      {
+        "supp": "vitamin_d",
+        "trigger_grade": 3,
+        "priority": 2,
+        "benefit": "칼슘·인 흡수 및 뼈 형성에 필요하며 근육 기능 유지에 도움",
+        "warnings": [
+          "고칼슘혈증 위험(과량)"
+        ]
+      }
+    ],
+    "metabolic": [
+      {
+        "supp": "omega3",
+        "trigger_grade": 3,
+        "priority": 1,
+        "benefit": "혈중 중성지질 개선 및 혈행 개선에 도움을 줄 수 있음",
+        "warnings": [
+          "항응고제(와파린·아스피린)"
+        ]
+      },
+      {
+        "supp": "coq10",
+        "trigger_grade": 3,
+        "priority": 2,
+        "benefit": "항산화 및 높은 혈압 감소에 도움을 줄 수 있음",
+        "warnings": [
+          "와파린(항응고 효과 변화)"
+        ]
+      }
+    ],
+    "hydration": [
+      {
+        "supp": "magnesium",
+        "trigger_grade": 3,
+        "priority": 1,
+        "benefit": "에너지 대사와 신경·근육 기능 유지에 필요",
+        "warnings": [
+          "신장질환자 주의",
+          "일부 항생제 흡수 저해"
+        ]
+      },
+      {
+        "supp": "potassium",
+        "trigger_grade": 3,
+        "priority": 2,
+        "benefit": "체내 나트륨·수분 균형과 신경·근육 기능 유지에 필요",
+        "warnings": [
+          "신장질환자 금기",
+          "칼륨보존이뇨제·ACE억제제"
+        ]
+      }
+    ],
+    "general": [
+      {
+        "supp": "multivitamin",
+        "trigger_grade": 3,
+        "priority": 1,
+        "benefit": "전반적 영양 보충",
+        "warnings": []
+      },
+      {
+        "supp": "omega3",
+        "trigger_grade": 3,
+        "priority": 2,
+        "benefit": "혈중 중성지질 개선 및 혈행 개선에 도움을 줄 수 있음",
+        "warnings": [
+          "항응고제(와파린·아스피린)"
+        ]
+      },
+      {
+        "supp": "probiotics",
+        "trigger_grade": 3,
+        "priority": 3,
+        "benefit": "유산균 증식 및 유해균 억제로 장 건강에 도움을 줄 수 있음",
+        "warnings": [
+          "면역억제 환자 주의"
+        ]
+      }
+    ]
+  }
+}
